@@ -26,7 +26,7 @@ const usage =
   "  wiki check-compatibility [--project <OKF bundle>]\n" +
   "  wiki benchmark [--project <OKF bundle>] --cases <file> [--output <file>]\n" +
   "  wiki connectivity --output <plan.json> [--graph <graph.json> --graphify-version 0.9.65]\n" +
-  "  wiki convert --path <local document> [--page-index]\n" +
+  "  wiki convert --path <local document> [--page-index | --markitdown-python <venv python>]\n" +
   "  wiki synthesize --source <path> --source <path> --target <path> --title <title>\n" +
   "  wiki ingest <inventory|catalog|read|graph|draft|dry-run|render|apply|recover|audit|link-audit> [options]\n" +
   "  wiki reorganize --plan <file> [--approve|--apply|--apply-to-project]\n" +
@@ -82,9 +82,16 @@ try {
   } else if (action === "convert") {
     const { values } = parseArgs({ args: process.argv.slice(3), options: {
       path: { type: "string" }, "page-index": { type: "boolean" }, "chunk-pages": { type: "string" },
+      "markitdown-python": { type: "string" },
     } });
     if (!values.path) throw new Error("--path is required");
-    const result = convertFile(values.path);
+    if (values["markitdown-python"] !== undefined) {
+      if (!values["markitdown-python"].trim()) throw new Error("--markitdown-python requires a Python executable path");
+      if (values["page-index"] || values["chunk-pages"] !== undefined) {
+        throw new Error("--markitdown-python provides document text without page locators and cannot be combined with --page-index or --chunk-pages");
+      }
+    }
+    const result = convertFile(values.path, values["markitdown-python"]);
     console.log(JSON.stringify({ ...result, ...(values["page-index"] ? {
       page_index: pageIndex(result.sections, result.outline, Number(values["chunk-pages"] ?? 5)),
     } : {}) }));

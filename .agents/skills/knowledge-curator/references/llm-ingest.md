@@ -48,6 +48,8 @@ wiki ingest graph --path inbox/note.md --depth 1 --limit 50
 CLI 응답 밖에서 출력이 잘린 경우에도 해당 부분을 다시 읽는다. digest가 있다는
 사실은 내용을 읽었다는 증명이 아니다.
 
+분류나 승격 판단에 첨부 본문이 필요하면 [MarkItDown 스킬](../../markitdown/SKILL.md)로 원본을 확인한다. 변환 결과는 판단 자료로 사용하고, 첨부 등록과 보존에는 기존 `assets` 선언과 원본 digest를 사용한다.
+
 `graph`는 정방향/역방향 링크, MOC의 `routes_to`, 일반 문서의 `references`,
 같은 tag를 가진 `candidate_only`, 미해결/동명 링크를 구분한다. 코드 블록은
 제외한다. 외부 URL은 네트워크로 확인하지 않는다. `truncated`가 true면 범위나

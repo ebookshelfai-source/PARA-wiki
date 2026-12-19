@@ -436,6 +436,8 @@ wiki reorganize --project docs/knowledge --plan plan.json --apply-to-project
 
 The host agent (without any built-in LLM SDK or API key in the CLI) orchestrates the read-only search, conversion, ingestion, and review loop:
 
+For a user query, run `wiki search` (or MCP `wiki_search`) and open the relevant Markdown hit. If answering the question or reviewing inbox evidence requires a linked document, follow the [MarkItDown companion skill](../markitdown/SKILL.md) to resolve and read that original. Use the Markdown evidence directly when it already answers the question.
+
 1. **Tag-first pre-check (`wiki search`)**:
    Before creating or editing knowledge, search the bundle read-only to find existing documents, avoid duplicates, and inspect provenance:
    ```bash
@@ -447,8 +449,8 @@ The host agent (without any built-in LLM SDK or API key in the CLI) orchestrates
 2. **Direction context during `ingest draft`**:
    Pass `--target-dir <dir>` to `wiki ingest draft` to receive `direction_context` (from the nearest existing `overview.md`, `directory-context.md`, `bundle-guide.md`, and `curation-rules.md`) in stdout JSON without modifying the plan file or `plan_digest`.
 3. **Non-Markdown conversion (`wiki convert`)**:
-   - Run `wiki convert --path <file>` and use the returned `source_path`, `source_digest`, `converter_id`, and Markdown sections.
-   - Add `--page-index` for a page-level or slide-level index. PDF extraction uses locally installed `pdftotext` (and `mutool` for outlines). DOCX, XLSX, and PPTX use `unzip`; older formats (`.doc`, `.rtf`, `.html`) can use macOS `textutil`.
+   - Use `--markitdown-python <venv-python>` for document-level Markdown from a supported file. Use native conversion and the original when the question requires source locations. Keep `source_path`, `source_digest`, and `converter_id` with the evidence.
+   - Native `--page-index` groups page or slide text for navigation. Use the section locator to verify the citation. PDF extraction uses local `pdftotext` and optionally `mutool` for outlines. DOCX, XLSX, and PPTX use `unzip`. DOC, RTF, and HTML can use macOS `textutil`.
    - For images (`.png`, `.jpg`, `.jpeg`, `.webp`, `.gif`), `wiki convert` uses local `tesseract` OCR when available or returns `needs_ocr_or_vision: true` with image metadata. Use the agent's local vision capability to read and summarize the image when needed, and copy the original to `resource/assets/` via `![description](../assets/...)` when promoted; ask before sending files to an external OCR or vision service.
 4. **Multi-document synthesis (`wiki synthesize`)**:
    - Pass each source with `--source <bundle-relative path>` and specify `--target <path> --title <title>`. Add `--emit-reviews` to record conflicts in the review queue.

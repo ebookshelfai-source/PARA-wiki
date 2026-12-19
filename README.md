@@ -2,6 +2,8 @@
 
 메모와 첨부를 모아 두고, 검토한 내용을 Markdown 위키로 정리하는 도구입니다.
 
+[PARA 예시 위키](docs/knowledge/index.md)에서 Project, Area, Resource, Archive의 실제 문서를 탐색할 수 있습니다. 처음 사용한다면 [설치와 첫 검색](docs/knowledge/resource/reference/getting-started.md)부터 시작하세요. 개인 위키는 별도 작업 폴더에 초기화합니다.
+
 ## 설치하기
 
 Node.js 24 이상, npm, 위키 초기화용 Git이 필요합니다.
@@ -17,7 +19,7 @@ wiki --help
 
 특정 프로젝트 폴더에만 설치하려면 `--prefix`로 별도 경로(예: `.wiki/tools/wiki-cli`)를 지정하거나, 저장소를 클론한 뒤 `packages/wiki`에서 `npm ci && npm run build`로 직접 빌드하세요.
 
-### 2. `knowledge-curator` 스킬 설치
+### 2. `knowledge-curator`와 `markitdown` 스킬 설치
 
 대상 프로젝트 루트에서 아래 명령으로 스킬을 설치할 수 있습니다.
 
@@ -25,7 +27,9 @@ wiki --help
 npx skills add ebookshelfai-source/PARA-wiki
 ```
 
-직접 복사하려면 이 저장소를 클론한 뒤 `.agents/skills/knowledge-curator/` 폴더 전체를 대상 프로젝트의 `.agents/skills/knowledge-curator/`에 두세요.
+직접 복사하려면 이 저장소를 클론한 뒤 `.agents/skills/` 아래의 `knowledge-curator/`와 `markitdown/` 폴더를 모두 대상 프로젝트의 `.agents/skills/`에 두세요.
+
+첨부의 본문을 Markdown으로 읽을 때는 MarkItDown을 프로젝트 전용 환경에 설치할 수 있습니다. 설치 절차는 [Microsoft GitHub에서 설치하기](.agents/skills/markitdown/SKILL.md#install-from-microsoft-github)를 따르세요. `wiki --help`에 `--markitdown-python`이 없으면 이 저장소의 소스로 CLI를 빌드하세요.
 
 ## 빠른 시작
 
@@ -51,7 +55,7 @@ npx skills add ebookshelfai-source/PARA-wiki
 
 에이전트는 다음 순서로 진행합니다.
 
-1. 이 README가 있는 **PARA-wiki 소스**에서 `.agents/skills/knowledge-curator/` 폴더 전체를 복사해, **대상 프로젝트 루트**의 `.agents/skills/knowledge-curator/`에 둡니다. 이미 해당 위치에 스킬이 있으면 먼저 확인하고 덮어쓰지 않습니다.
+1. 이 README가 있는 **PARA-wiki 소스**의 `.agents/skills/`에서 `knowledge-curator/`와 `markitdown/`을 대상 프로젝트의 `.agents/skills/`에 복사합니다. 기존 스킬이 있으면 그 내용을 먼저 확인합니다.
 2. 대상 프로젝트에 있는 스킬의 `SKILL.md`를 읽고 CLI를 준비합니다. 기존 `wiki`를 우선 사용하고, 없으면 로컬 소스·`.tgz` 또는 공식 GitHub Release 에셋에서 설치합니다. [CLI 준비 절차](.agents/skills/knowledge-curator/references/cli-setup.md)
 3. 대상 프로젝트의 `docs/knowledge/`가 있으면 호환성을 확인합니다. 새 위키가 필요하면 `docs/knowledge/`와 `docs/inbox/`를 어디에 만들지 미리 보여주고, 사용자 확인 후 초기화합니다.
 

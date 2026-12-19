@@ -6,6 +6,27 @@ import { digest, linesOf, lower } from "./bundle.js";
 const version = "doc-convert/0.2";
 const limit = 64 * 1024 * 1024;
 const imageExtensions = new Set([".png", ".jpg", ".jpeg", ".webp", ".gif"]);
+const markitdownConverters = new Map([
+  [".pdf", "PdfConverter"], [".docx", "DocxConverter"], [".pptx", "PptxConverter"],
+  [".xlsx", "XlsxConverter"], [".xls", "XlsConverter"], [".csv", "CsvConverter"],
+  [".html", "HtmlConverter"], [".htm", "HtmlConverter"], [".epub", "EpubConverter"],
+  [".msg", "OutlookMsgConverter"],
+]);
+const markitdownReader = `
+import sys
+
+try:
+    from markitdown import MarkItDown, StreamInfo, converters
+except ImportError:
+    sys.exit(3)
+
+# Register only the selected document converter. An extension hint alone
+# would let the general-purpose reader try other converters based on content.
+reader = MarkItDown(enable_builtins=False, enable_plugins=False)
+reader.register_converter(getattr(converters, sys.argv[2])())
+result = reader.convert_stream(sys.stdin.buffer, stream_info=StreamInfo(extension=sys.argv[1]))
+sys.stdout.buffer.write(result.markdown.encode("utf-8"))
+`;
 type Section = { locator: Record<string, string | number>; heading: string; text: string };
 type Bookmark = { title: string; page: number; level: number };
 
@@ -94,7 +115,7 @@ function office(path: string, extension: string, stem: string): Section[] {
   });
 }
 
-export function convertFile(source: string) {
+export function convertFile(source: string, markitdownPython?: string) {
   const path = resolve(source);
   const file = lstatSync(path);
   if (!file.isFile() || file.size > limit) throw new Error(`Expected a regular local file within 64 MiB: ${source}`);
@@ -103,6 +124,25 @@ export function convertFile(source: string) {
   const stem = basename(path, extname(path));
   const base = { source_path: source, source_digest: digest(raw), converter_version: version,
     outline: [] as Bookmark[], sections: [] as Section[], avg_chars_per_page: null as number | null, needs_ocr_or_vision: false, markdown: "" };
+  if (markitdownPython !== undefined) {
+    const output = { ...base, converter_id: version + ":markitdown", page_count: null };
+    const converter = markitdownConverters.get(extension);
+    if (!converter) return { ...output, ok: false, unsupported_reason: "unsupported_markitdown_extension:" + extension };
+    const result = spawnSync(resolve(markitdownPython), ["-I", "-c", markitdownReader, extension, converter], {
+      input: raw, encoding: "utf8", timeout: 60_000, maxBuffer: limit, stdio: ["pipe", "pipe", "ignore"],
+    });
+    if (result.status === 3 || result.error && "code" in result.error && result.error.code === "ENOENT") {
+      return { ...output, ok: false, unsupported_reason: "markitdown_unavailable" };
+    }
+    if (result.error || result.status !== 0) {
+      return { ...output, ok: false, unsupported_reason: "markitdown_conversion_failed" };
+    }
+    const markdown = result.stdout;
+    if (!markdown.trim()) {
+      return { ...output, ok: false, unsupported_reason: "no_extractable_text", needs_ocr_or_vision: extension === ".pdf" };
+    }
+    return { ...output, ok: true, markdown, sections: [{ locator: { section: "body" }, heading: stem, text: markdown }] };
+  }
   let sections: Section[];
   let backend: string;
   if (extension === ".md" || extension === ".txt") {

@@ -14,7 +14,7 @@ try {
     WIKI_TEST_BIN: installation.bin,
     WIKI_TEST_PACK_FILES: JSON.stringify(installation.files),
   });
-  const suites = ["package", "search", "mcp", "curator", "verified"];
+  const suites = ["package", "search", "mcp", "curator", "verified", "markitdown"];
   checked(process.execPath, ["--test", ...suites.map(name => join("tests", name + ".test.mjs"))],
     { cwd: repo, stdio: "inherit" });
 } finally {

@@ -156,3 +156,15 @@ MCP 클라이언트의 stdio 서버 설정에 다음 항목을 추가합니다. 
 - `sources`와 `review`는 호스트의 `.wiki/knowledge/`에 소스 레지스트리와 검토 상태를 씁니다. 기존 레지스트리와 큐를 사용하려면 각각 `--registry`, `--review-file`로 경로를 지정합니다.
 - `benchmark --cases <file.json>`에는 `[{"id":"demo","query":"Getting Started","expected":["resource/reference/getting-started.md"]}]`처럼 테스트할 검색과 기대 문서 경로를 전달합니다. 기본 경로 `.wiki/knowledge/benchmarks/`에 결과와 지식 원문 스냅샷을 저장합니다.
 - 문서 변환은 형식에 맞는 로컬 도구를 사용합니다. PDF 텍스트는 `pdftotext`, PDF 목차는 `mutool`, DOCX·XLSX·PPTX는 `unzip`, 구형 Office 문서와 RTF는 macOS의 `textutil`을 사용합니다. 이미지(`.png`, `.jpg`, `.jpeg`, `.webp`, `.gif`)는 로컬 `tesseract`가 있으면 OCR 텍스트를 추출하고, 없으면 메타데이터와 `needs_ocr_or_vision: true`를 반환합니다.
+
+## MarkItDown으로 첨부 읽기
+
+[Microsoft GitHub 설치 절차](https://github.com/ebookshelfai-source/PARA-wiki/blob/main/.agents/skills/markitdown/SKILL.md#install-from-microsoft-github)에 따라 설치한 가상 환경의 Python을 지정합니다.
+
+```sh
+wiki convert --path "$attachment" --markitdown-python "$markitdown_python"
+```
+
+PDF, DOCX, PPTX, XLSX, XLS, CSV, HTML, EPUB 및 Outlook MSG를 문서 단위 Markdown으로 반환합니다. 응답의 `source_path`, `source_digest`, `converter_id`로 원본을 확인할 수 있습니다. 페이지가 필요한 PDF는 기본 변환기의 `--page-index`와 `sections[].locator.page`를 사용하세요. MarkItDown 모드에서는 페이지 색인 옵션을 함께 사용할 수 없습니다.
+
+MarkItDown은 에이전트가 검색 결과의 첨부 원본을 열 때 선택하는 변환 도구입니다. `wiki_search`는 검토된 Markdown을 검색합니다.
