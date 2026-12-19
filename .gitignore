@@ -1,0 +1,13 @@
+node_modules/
+dist/
+*.tgz
+.DS_Store
+
+# Keep local wiki content and generated review/benchmark data out of Git.
+/docs/
+.wiki/
+.env
+.env.*
+*.sqlite
+*.sqlite-wal
+*.sqlite-shm

@@ -1,0 +1,56 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release tag to create or update (e.g. v0.1.0)"
+        required: true
+        type: string
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: packages/wiki/package-lock.json
+
+      - name: Install package dependencies
+        working-directory: packages/wiki
+        run: npm ci
+
+      - name: Run full test suite
+        run: npm test
+
+      - name: Pack wiki CLI tarball
+        working-directory: packages/wiki
+        run: |
+          npm pack --pack-destination "$RUNNER_TEMP"
+          tarball="$(ls "$RUNNER_TEMP"/llm-kms-wiki-*.tgz | head -n 1)"
+          cp "$tarball" "$RUNNER_TEMP/llm-kms-wiki.tgz"
+
+      - name: Publish GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ inputs.tag || github.ref_name }}
+        run: |
+          if gh release view "$RELEASE_TAG" >/dev/null 2>&1; then
+            gh release upload "$RELEASE_TAG" "$RUNNER_TEMP"/llm-kms-wiki*.tgz --clobber
+          else
+            gh release create "$RELEASE_TAG" "$RUNNER_TEMP"/llm-kms-wiki*.tgz \
+              --title "$RELEASE_TAG" \
+              --generate-notes
+          fi
