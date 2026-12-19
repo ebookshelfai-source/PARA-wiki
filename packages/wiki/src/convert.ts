@@ -1,10 +1,11 @@
 import { spawnSync } from "node:child_process";
 import { lstatSync, readFileSync } from "node:fs";
-import { basename, extname, resolve } from "node:path";
+import { basename, extname, posix, resolve } from "node:path";
 import { digest, linesOf, lower } from "./bundle.js";
 
 const version = "doc-convert/0.2";
 const limit = 64 * 1024 * 1024;
+const imageExtensions = new Set([".png", ".jpg", ".jpeg", ".webp", ".gif"]);
 type Section = { locator: Record<string, string | number>; heading: string; text: string };
 type Bookmark = { title: string; page: number; level: number };
 
@@ -35,6 +36,19 @@ function xmlText(xml: string) {
   return elements(xml, "t").map(item => entities(item.content)).join("");
 }
 
+function xmlParagraphs(content: string) {
+  return elements(content, "p").map(item => xmlText(item.content).trim()).filter(Boolean);
+}
+
+function tryOcr(path: string) {
+  try {
+    const out = local("tesseract", [path, "stdout"], true);
+    return out && out.trim() ? out.trim() : null;
+  } catch {
+    return null;
+  }
+}
+
 function office(path: string, extension: string, stem: string): Section[] {
   const names = new Set(linesOf(local("unzip", ["-Z", "-1", path])!));
   const xml = (name: string) => {
@@ -45,8 +59,23 @@ function office(path: string, extension: string, stem: string): Section[] {
   };
   if (extension === ".docx") {
     if (!names.has("word/document.xml")) throw new Error("Invalid DOCX: missing word/document.xml");
-    const paragraphs = elements(xml("word/document.xml"), "p").map(item => xmlText(item.content).trim()).filter(Boolean);
+    const paragraphs = xmlParagraphs(xml("word/document.xml"));
     return [{ locator: { section: "body", paragraphs: paragraphs.length }, heading: stem, text: paragraphs.join("\n\n") }];
+  }
+  if (extension === ".pptx") {
+    const slides = [...names].filter(name => /^ppt\/slides\/slide\d+\.xml$/u.test(name))
+      .sort((a, b) => Number(/slide(\d+)\.xml$/u.exec(a)![1]) - Number(/slide(\d+)\.xml$/u.exec(b)![1]));
+    if (!slides.length) throw new Error("Invalid PPTX: missing ppt/slides/slide*.xml");
+    return slides.map(name => {
+      const number = Number(/slide(\d+)\.xml$/u.exec(name)![1]);
+      const paragraphs = xmlParagraphs(xml(name));
+      const relsName = `ppt/slides/_rels/${basename(name)}.rels`;
+      const relMatch = names.has(relsName) ? /Target=(['"])([^'"]*notesSlides\/notesSlide\d+\.xml)\1/u.exec(xml(relsName)) : null;
+      const notesPath = relMatch ? posix.normalize(posix.join("ppt/slides", relMatch[2])) : `ppt/notesSlides/notesSlide${number}.xml`;
+      const notes = names.has(notesPath) ? xmlParagraphs(xml(notesPath)) : [];
+      const text = [paragraphs.join("\n\n"), notes.length ? `[Speaker Notes]\n${notes.join("\n\n")}` : ""].filter(Boolean).join("\n\n");
+      return { locator: { slide: number }, heading: `Slide ${number}`, text };
+    });
   }
   const shared = elements(xml("xl/sharedStrings.xml"), "si").map(item => xmlText(item.content));
   const workbook = [...xml("xl/workbook.xml").matchAll(/<(?:[\w.-]+:)?sheet(?=[\s>])[^>]*\bname=(['"])(.*?)\1[^>]*>/gu)]
@@ -80,9 +109,13 @@ export function convertFile(source: string) {
     const text = new TextDecoder("utf-8", { fatal: true, ignoreBOM: true }).decode(raw);
     sections = [{ locator: { line_start: 1, line_end: Math.max(1, linesOf(text).length) }, heading: stem, text }];
     backend = "text";
-  } else if (extension === ".docx" || extension === ".xlsx") {
+  } else if (extension === ".docx" || extension === ".xlsx" || extension === ".pptx") {
     sections = office(path, extension, stem);
     backend = extension.slice(1);
+  } else if (imageExtensions.has(extension)) {
+    const ocrText = tryOcr(path);
+    sections = ocrText ? [{ locator: { section: "ocr" }, heading: stem, text: ocrText }] : [];
+    backend = ocrText ? "tesseract" : "image";
   } else if ([".html", ".htm", ".rtf", ".doc"].includes(extension)) {
     const converted = local("textutil", ["-convert", "txt", "-stdout", path], true);
     if (converted === null) return { ...base, ok: false, converter_id: version + ":none", unsupported_reason: "no_local_textutil" };
@@ -104,10 +137,13 @@ export function convertFile(source: string) {
     } catch {}
   } else return { ...base, ok: false, converter_id: version + ":unsupported", unsupported_reason: `unsupported_extension:${extension}` };
   const pdf = extension === ".pdf";
+  const image = imageExtensions.has(extension);
   const average = pdf ? sections.length ? Math.round(10 * sections.reduce((sum, section) =>
     sum + [...section.text].length, 0) / sections.length) / 10 : 0 : null;
+  const needsOcrOrVision = image ? !sections.length || [...sections[0].text].length < 100 : average !== null && average < 100;
   return { ...base, ok: true, converter_id: version + ":" + backend, page_count: pdf ? sections.length : null,
-    avg_chars_per_page: average, needs_ocr_or_vision: average !== null && average < 100, sections,
+    avg_chars_per_page: average, needs_ocr_or_vision: needsOcrOrVision, sections,
+    ...(image ? { image_format: extension.slice(1), bytes: file.size } : {}),
     markdown: sections.filter(section => section.text).map(section => `## ${section.heading}\n\n${section.text}`).join("\n\n") };
 }
 

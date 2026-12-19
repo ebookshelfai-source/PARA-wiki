@@ -155,4 +155,4 @@ MCP 클라이언트의 stdio 서버 설정에 다음 항목을 추가합니다. 
 - 검색은 Node.js의 SQLite FTS5로 실행됩니다. 기본은 메모리 색인이며, `--cache-path`로 번들과 inbox 밖에 재사용할 로컬 색인을 지정할 수 있습니다.
 - `sources`와 `review`는 호스트의 `.wiki/knowledge/`에 소스 레지스트리와 검토 상태를 씁니다. 기존 레지스트리와 큐를 사용하려면 각각 `--registry`, `--review-file`로 경로를 지정합니다.
 - `benchmark --cases <file.json>`에는 `[{"id":"demo","query":"Getting Started","expected":["resource/reference/getting-started.md"]}]`처럼 테스트할 검색과 기대 문서 경로를 전달합니다. 기본 경로 `.wiki/knowledge/benchmarks/`에 결과와 지식 원문 스냅샷을 저장합니다.
-- 문서 변환은 형식에 맞는 로컬 도구를 사용합니다. PDF 텍스트는 `pdftotext`, PDF 목차는 `mutool`, DOCX·XLSX는 `unzip`, 구형 Office 문서와 RTF는 macOS의 `textutil`을 사용합니다.
+- 문서 변환은 형식에 맞는 로컬 도구를 사용합니다. PDF 텍스트는 `pdftotext`, PDF 목차는 `mutool`, DOCX·XLSX·PPTX는 `unzip`, 구형 Office 문서와 RTF는 macOS의 `textutil`을 사용합니다. 이미지(`.png`, `.jpg`, `.jpeg`, `.webp`, `.gif`)는 로컬 `tesseract`가 있으면 OCR 텍스트를 추출하고, 없으면 메타데이터와 `needs_ocr_or_vision: true`를 반환합니다.

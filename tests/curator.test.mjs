@@ -321,4 +321,43 @@ test("conversion preserves Office sections and refuses PDF when pdftotext is abs
   assert.equal(sheet.status, 0, sheet.stdout + sheet.stderr);
   assert.deepEqual(JSON.parse(sheet.stdout).sections[0], { heading: "원본", locator: { sheet: "원본", rows: 1 },
     text: "| 이름 | 42 |\n| --- | --- |" });
+
+  mkdirSync(join(data.base, "ppt", "slides", "_rels"), { recursive: true });
+  mkdirSync(join(data.base, "ppt", "notesSlides"), { recursive: true });
+  writeFileSync(join(data.base, "ppt", "slides", "slide1.xml"), '<p:sld xmlns:a="a" xmlns:p="p"><p:cSld><p:spTree><p:sp><p:txBody><a:p><a:r><a:t>첫 슬라이드 &amp; 개요</a:t></a:r></a:p></p:txBody></p:sp></p:spTree></p:cSld></p:sld>');
+  writeFileSync(join(data.base, "ppt", "slides", "slide2.xml"), '<p:sld xmlns:a="a" xmlns:p="p"><p:cSld><p:spTree><p:sp><p:txBody><a:p><a:r><a:t>둘째 슬라이드</a:t></a:r></a:p></p:txBody></p:sp></p:spTree></p:cSld></p:sld>');
+  writeFileSync(join(data.base, "ppt", "slides", "slide10.xml"), '<p:sld xmlns:a="a" xmlns:p="p"><p:cSld><p:spTree><p:sp><p:txBody><a:p><a:r><a:t>열번째 슬라이드</a:t></a:r></a:p></p:txBody></p:sp></p:spTree></p:cSld></p:sld>');
+  writeFileSync(join(data.base, "ppt", "notesSlides", "notesSlide1.xml"), '<p:notes xmlns:a="a" xmlns:p="p"><p:cSld><p:spTree><p:sp><p:txBody><a:p><a:r><a:t>발표자 메모</a:t></a:r></a:p></p:txBody></p:sp></p:spTree></p:cSld></p:notes>');
+  writeFileSync(join(data.base, "ppt", "slides", "_rels", "slide1.xml.rels"), '<Relationships><Relationship Target="../notesSlides/notesSlide1.xml"/></Relationships>');
+  const pptx = join(data.base, "deck.pptx");
+  checked(zip, ["-q", pptx, "ppt/slides/slide1.xml", "ppt/slides/slide2.xml", "ppt/slides/slide10.xml", "ppt/notesSlides/notesSlide1.xml", "ppt/slides/_rels/slide1.xml.rels"], { cwd: data.base });
+  const deck = call(pptx);
+  assert.equal(deck.status, 0, deck.stdout + deck.stderr);
+  const deckPayload = JSON.parse(deck.stdout);
+  assert.equal(deckPayload.converter_id, "doc-convert/0.2:pptx");
+  assert.deepEqual(deckPayload.sections, [
+    { locator: { slide: 1 }, heading: "Slide 1", text: "첫 슬라이드 & 개요\n\n[Speaker Notes]\n발표자 메모" },
+    { locator: { slide: 2 }, heading: "Slide 2", text: "둘째 슬라이드" },
+    { locator: { slide: 10 }, heading: "Slide 10", text: "열번째 슬라이드" },
+  ]);
+  assert.equal(deckPayload.page_index[0].page_start, 1);
+  assert.equal(deckPayload.page_index[0].page_end, 3);
+
+  writeFileSync(join(data.base, "ppt", "slides", "slide1.xml"), '<!DOCTYPE foo><p:sld/>');
+  const unsafePptx = join(data.base, "unsafe.pptx");
+  checked(zip, ["-q", unsafePptx, "ppt/slides/slide1.xml"], { cwd: data.base });
+  assert.notEqual(call(unsafePptx).status, 0);
+
+  const png = join(data.base, "diagram.png");
+  const pngBytes = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
+  writeFileSync(png, pngBytes);
+  const image = call(png);
+  assert.equal(image.status, 0, image.stdout + image.stderr);
+  const imagePayload = JSON.parse(image.stdout);
+  assert.equal(imagePayload.ok, true);
+  assert.equal(imagePayload.converter_id, "doc-convert/0.2:image");
+  assert.equal(imagePayload.needs_ocr_or_vision, true);
+  assert.equal(imagePayload.image_format, "png");
+  assert.equal(imagePayload.bytes, pngBytes.length);
+  assert.match(imagePayload.source_digest, /^sha256:[0-9a-f]{64}$/);
 });

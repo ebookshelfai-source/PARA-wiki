@@ -448,7 +448,8 @@ The host agent (without any built-in LLM SDK or API key in the CLI) orchestrates
    Pass `--target-dir <dir>` to `wiki ingest draft` to receive `direction_context` (from the nearest existing `overview.md`, `directory-context.md`, `bundle-guide.md`, and `curation-rules.md`) in stdout JSON without modifying the plan file or `plan_digest`.
 3. **Non-Markdown conversion (`wiki convert`)**:
    - Run `wiki convert --path <file>` and use the returned `source_path`, `source_digest`, `converter_id`, and Markdown sections.
-   - Add `--page-index` for a page-level index. PDF extraction uses locally installed `pdftotext`. DOCX and XLSX use `unzip`; older formats can use macOS `textutil`. If OCR or vision is needed, ask before using an external service.
+   - Add `--page-index` for a page-level or slide-level index. PDF extraction uses locally installed `pdftotext` (and `mutool` for outlines). DOCX, XLSX, and PPTX use `unzip`; older formats (`.doc`, `.rtf`, `.html`) can use macOS `textutil`.
+   - For images (`.png`, `.jpg`, `.jpeg`, `.webp`, `.gif`), `wiki convert` uses local `tesseract` OCR when available or returns `needs_ocr_or_vision: true` with image metadata. Use the agent's local vision capability to read and summarize the image when needed, and copy the original to `resource/assets/` via `![description](../assets/...)` when promoted; ask before sending files to an external OCR or vision service.
 4. **Multi-document synthesis (`wiki synthesize`)**:
    - Pass each source with `--source <bundle-relative path>` and specify `--target <path> --title <title>`. Add `--emit-reviews` to record conflicts in the review queue.
    - Permitted **only** for non-timeseries targets under `resource/` (`area/`, `project/`, `resource/reports/`, and `type/report` documents are refused).
