@@ -3,6 +3,7 @@ import { benchmark } from "./benchmark.js";
 import { bundleRoot, isHostProject } from "./bundle.js";
 import { readCompatibility } from "./compatibility.js";
 import { remoteVisibility } from "./git.js";
+import { runGraph } from "./graph.js";
 import { initialize, runOperation } from "./operations.js";
 import { connectivity } from "./connectivity.js";
 import { convertFile, pageIndex } from "./convert.js";
@@ -23,6 +24,7 @@ const usage =
   "Usage:\n" +
   "  wiki search --project <OKF bundle> --query <text> [--tag <tag>] [--top-k <n>] [--cache-path <file>] [--verified --evidence <reviewed JSON> [--splade <local configuration JSON>]]\n" +
   "  wiki validate [--project <OKF bundle>] [--strict]\n" +
+  "  wiki graph [--project <OKF bundle>] [--publish <html-file>] [--out <dir>] [--bridges <json>] [--scope-label <text>] [--no-browser]\n" +
   "  wiki check-compatibility [--project <OKF bundle>]\n" +
   "  wiki benchmark [--project <OKF bundle>] --cases <file> [--output <file>]\n" +
   "  wiki connectivity --output <plan.json> [--graph <graph.json> --graphify-version 0.9.65]\n" +
@@ -206,6 +208,29 @@ try {
       ? parseArgs({ args, options: { ...projectOption, message: { type: "string" } } })
       : parseArgs({ args, options: projectOption });
     const result = runOperation(action, values.project ?? process.cwd(), "message" in values && typeof values.message === "string" ? values.message : undefined);
+    console.log(JSON.stringify(result));
+    process.exitCode = result.code;
+  } else if (action === "graph") {
+    const { values } = parseArgs({
+      args: process.argv.slice(3), options: {
+        project: { type: "string" },
+        publish: { type: "string" },
+        out: { type: "string" },
+        bridges: { type: "string" },
+        "scope-label": { type: "string" },
+        "no-browser": { type: "boolean", default: false },
+      },
+    });
+    const project = values.project ?? defaultBundle;
+    if (isHostProject(project)) bundleRoot(project);
+    const result = runGraph({
+      project,
+      publish: values.publish,
+      out: values.out,
+      bridges: values.bridges,
+      scopeLabel: values["scope-label"],
+      noBrowser: values["no-browser"],
+    });
     console.log(JSON.stringify(result));
     process.exitCode = result.code;
   } else if (action === "validate") {

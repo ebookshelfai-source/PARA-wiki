@@ -5,7 +5,7 @@ import { parseFrontmatterStrict } from "./validate.js";
 
 export function inbox(root: string) {
   const folder = join(dirname(root), "inbox");
-  if (basename(root) !== "knowledge" || basename(dirname(root)) !== "docs") return null;
+  if (basename(root) !== "knowledge") return null;
   return lstatSync(folder, { throwIfNoEntry: false })?.isDirectory() ? folder : null;
 }
 

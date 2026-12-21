@@ -98,7 +98,7 @@ function lexicalIndex(root: string, documents: WikiDocument[], options: SearchOp
     let directory = dirname(file);
     while (!existsSync(directory)) directory = dirname(directory);
     if (realpathSync(directory) !== directory || isInside(root, file) ||
-        (basename(root) === "knowledge" && basename(dirname(root)) === "docs" && isInside(resolve(root, "..", "inbox"), file)) ||
+        (basename(root) === "knowledge" && isInside(resolve(root, "..", "inbox"), file)) ||
         (existsSync(file) && !lstatSync(file).isFile())) {
       throw new Error("cache path must be a regular file outside the wiki and inbox without symlinks");
     }

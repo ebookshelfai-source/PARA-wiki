@@ -144,7 +144,7 @@ export function readDocument(base: string, relative: string): { text: string; di
 
 export function scanBundle(root: string, knowledgeOnly = false) {
   const siblingPath = resolve(root, "..", "inbox");
-  const sibling = basename(root) === "knowledge" && basename(dirname(root)) === "docs" &&
+  const sibling = basename(root) === "knowledge" &&
     existsSync(siblingPath) && lstatSync(siblingPath).isDirectory();
   const files = new Map<string, { base: string; relative: string }>();
   const excluded: { path: string; reason: string }[] = [];

@@ -1,0 +1,267 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <title>OKF Graph View — Knowledge Agent</title>
+  <style>__GRAPH_CSS__</style>
+</head>
+<body>
+  <div id="network"></div>
+
+  <div id="controls-root"></div>
+  <div id="inspector-root"></div>
+
+  <!-- OKF Graph Guide Modal (Senior UI/UX Overhaul) -->
+  <div id="guide-modal-overlay" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="guide-title" onclick="if(event.target === this) closeGuideModal()">
+    <div class="modal-window">
+      
+      <!-- Modal Header -->
+      <header class="modal-header">
+        <div class="header-titles">
+          <div class="header-badge">
+            <span class="pulse-dot"></span>
+            OKF Knowledge Graph
+          </div>
+          <h2 id="guide-title" class="modal-title">Graph Navigation & Schema</h2>
+          <p class="modal-desc">OKF 지식망의 노드 토폴로지 규격과 인터랙션 조작 가이드입니다.</p>
+        </div>
+
+        <button id="modal-close-btn" class="modal-close-button" onclick="closeGuideModal()" type="button" aria-label="닫기">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
+          <kbd>ESC</kbd>
+        </button>
+      </header>
+
+      <!-- Segmented Tab Controls -->
+      <nav class="segmented-control" role="tablist">
+        <button class="tab-btn active" type="button" role="tab" aria-selected="true" data-tab="tab-schema">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><circle cx="19" cy="6" r="2"/><circle cx="5" cy="18" r="2"/><path d="M12 9V6M7 16l3-2"/></svg>
+          <span>노드 & 엣지 범례</span>
+          <span class="tab-pill">5 types</span>
+        </button>
+        <button class="tab-btn" type="button" role="tab" aria-selected="false" data-tab="tab-controls">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="10" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+          <span>탐색 및 인터랙션</span>
+          <span class="tab-pill">Shortcuts</span>
+        </button>
+      </nav>
+
+      <!-- Modal Body -->
+      <div class="modal-body">
+        
+        <!-- TAB 1: 노드 & 엣지 범례 (Graph Schema) -->
+        <section id="tab-schema" class="tab-content active" role="tabpanel">
+          <div class="schema-grid">
+
+            <!-- Item 1: MOC Router -->
+            <article class="spec-row">
+              <div class="spec-symbol-col">
+                <div class="symbol-container symbol-moc" title="MOC Router Node">
+                  <!-- Colour swatch; all graph nodes use the same circular shape. -->
+                  <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
+                    <circle cx="12" cy="12" r="8" fill="#7C3AED"/>
+                  </svg>
+                </div>
+                <div class="tag-meta">
+                  <code class="tag-badge tag-moc">index.md</code>
+                  <span class="shape-label">보라색 노드</span>
+                </div>
+              </div>
+              <div class="spec-info-col">
+                <h4 class="spec-name">디렉토리 라우터 & 지식 뼈대</h4>
+                <p class="spec-desc">각 폴더의 <code>index.md</code> 파일로, 지식의 최상위/중간 허브 역할을 담당합니다. 하위 지식 문서들을 <code>routes_to</code> 엣지로 연결하여 계층적 길잡이를 제공합니다.</p>
+                <div class="spec-tags">
+                  <span class="example-label">Examples:</span>
+                  <span class="example-tag">projects/index.md</span>
+                  <span class="example-tag">reports/index.md</span>
+                </div>
+              </div>
+            </article>
+
+            <!-- Item 2: Projects -->
+            <article class="spec-row">
+              <div class="spec-symbol-col">
+                <div class="symbol-container symbol-project" title="Project Node">
+                  <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
+                    <circle cx="12" cy="12" r="8" fill="#0891B2"/>
+                  </svg>
+                </div>
+                <div class="tag-meta">
+                  <code class="tag-badge tag-project">#project/*</code>
+                  <span class="shape-label">청록색 노드</span>
+                </div>
+              </div>
+              <div class="spec-info-col">
+                <h4 class="spec-name">프로젝트 실행 이니셔티브</h4>
+                <p class="spec-desc">특정 프로젝트 단위로 묶인 산출물(리포트, 가이드, 프롬프트)을 집결하는 개념 허브입니다. 개별 문서가 어떤 프로젝트 문맥에 속하는지 추적합니다.</p>
+                <div class="spec-tags">
+                  <span class="example-label">Examples:</span>
+                  <span class="example-tag">project/it-trend</span>
+                  <span class="example-tag">project/blog-restructuring</span>
+                </div>
+              </div>
+            </article>
+
+            <!-- Item 3: Topics -->
+            <article class="spec-row">
+              <div class="spec-symbol-col">
+                <div class="symbol-container symbol-topic" title="Topic Node">
+                  <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
+                    <circle cx="12" cy="12" r="8" fill="#D97706"/>
+                  </svg>
+                </div>
+                <div class="tag-meta">
+                  <code class="tag-badge tag-topic">#topic/*</code>
+                  <span class="shape-label">황토색 노드</span>
+                </div>
+              </div>
+              <div class="spec-info-col">
+                <h4 class="spec-name">의미론적 도메인 클러스터</h4>
+                <p class="spec-desc">기술 주제 및 도메인 단위의 성단(Cluster) 허브입니다. 서로 다른 저장 폴더의 문서라도 동일 관심사를 공유하면 이 노드를 축으로 유기적 군집을 이룹니다.</p>
+                <div class="spec-tags">
+                  <span class="example-label">Examples:</span>
+                  <span class="example-tag">topic/ai-trends</span>
+                  <span class="example-tag">topic/knowledge-mgmt</span>
+                </div>
+              </div>
+            </article>
+
+            <!-- Item 4: Entities -->
+            <article class="spec-row">
+              <div class="spec-symbol-col">
+                <div class="symbol-container symbol-entity" title="Entity Node">
+                  <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
+                    <circle cx="12" cy="12" r="8" fill="#E11D48"/>
+                  </svg>
+                </div>
+                <div class="tag-meta">
+                  <code class="tag-badge tag-entity">@entity/*</code>
+                  <span class="shape-label">진홍색 노드</span>
+                </div>
+              </div>
+              <div class="spec-info-col">
+                <h4 class="spec-name">외부 실체 & 고유 개체 허브</h4>
+                <p class="spec-desc">특정 시스템, 라이브러리, 표준 규격, 주요 기업 등 실체화된 엔티티 교차점입니다. 지식이 실세계 컴포넌트와 어떻게 연결되는지 정의합니다.</p>
+                <div class="spec-tags">
+                  <span class="example-label">Examples:</span>
+                  <span class="example-tag">entity/nvidia</span>
+                  <span class="example-tag">entity/huggingface</span>
+                </div>
+              </div>
+            </article>
+
+            <!-- Item 5: Semantic Bridges -->
+            <article class="spec-row">
+              <div class="spec-symbol-col">
+                <div class="symbol-container symbol-bridge" title="Semantic Bridge Edge">
+                  <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
+                    <path d="M3 17C8 7 16 7 21 17" stroke="#a855f7" stroke-width="1.5"/>
+                    <circle cx="3" cy="17" r="2.5" fill="#a855f7"/>
+                    <circle cx="21" cy="17" r="2.5" fill="#a855f7"/>
+                  </svg>
+                </div>
+                <div class="tag-meta">
+                  <code class="tag-badge tag-bridge">semantic</code>
+                  <span class="shape-label">옅은 회색 실선</span>
+                </div>
+              </div>
+              <div class="spec-info-col">
+                <h4 class="spec-name">가설적 시맨틱 브릿지</h4>
+                <p class="spec-desc">본문에 직접 링크가 없어도 프로젝트/토픽 맥락이 교차하는 문서 간에 큐레이션된 지식 도약 경로(옅은 회색 실선)입니다.</p>
+                <div class="spec-tags">
+                  <span class="example-label">Edge Style:</span>
+                  <span class="bridge-indicator">Thin Gray Line</span>
+                </div>
+              </div>
+            </article>
+
+          </div>
+        </section>
+
+        <!-- TAB 2: 탐색 및 조작 매트릭스 (Interactions) -->
+        <section id="tab-controls" class="tab-content" role="tabpanel">
+          <div class="interaction-matrix">
+            
+            <div class="interaction-card">
+              <div class="interaction-trigger">
+                <span class="trigger-chip"><kbd>Left Click</kbd> Node</span>
+              </div>
+              <div class="interaction-detail">
+                <div class="detail-header">
+                  <h4 class="action-name">1-Hop 초점 모드</h4>
+                  <span class="status-indicator active">Focus Engine</span>
+                </div>
+                <p class="action-desc">선택 노드와 1-Hop 직접 연결된 이웃들만 100% 선명하게 유지하고, 무관한 배경 노드는 8% 투명도로 페이드아웃합니다.</p>
+              </div>
+            </div>
+
+            <div class="interaction-card">
+              <div class="interaction-trigger">
+                <span class="trigger-chip"><kbd>Click</kbd> Canvas</span>
+              </div>
+              <div class="interaction-detail">
+                <div class="detail-header">
+                  <h4 class="action-name">초점 해제 및 전체 복원</h4>
+                </div>
+                <p class="action-desc">어두워졌던 모든 노드와 엣지를 원래의 100% 글로벌 밝기로 즉시 복원합니다.</p>
+              </div>
+            </div>
+
+            <div class="interaction-card">
+              <div class="interaction-trigger">
+                <span class="trigger-chip"><kbd>Double Click</kbd></span>
+              </div>
+              <div class="interaction-detail">
+                <div class="detail-header">
+                  <h4 class="action-name">카메라 센터링 (Auto Fit)</h4>
+                </div>
+                <p class="action-desc">선택 노드가 화면 정중앙에 오도록 부드러운 카메라 트랜지션 애니메이션(Easing)을 적용합니다.</p>
+              </div>
+            </div>
+
+            <div class="interaction-card">
+              <div class="interaction-trigger">
+                <span class="trigger-chip">Note Inspector</span>
+              </div>
+              <div class="interaction-detail">
+                <div class="detail-header">
+                  <h4 class="action-name">상세 서랍 및 역방향 링크 (Backlinks)</h4>
+                  <span class="status-indicator">Drawer</span>
+                </div>
+                <p class="action-desc">우측 서랍에서 Type/Status 메타데이터, MOC 경로, Outbound Links 및 Backlinks 목록을 열람하고 원클릭으로 이동합니다.</p>
+              </div>
+            </div>
+
+            <div class="interaction-card">
+              <div class="interaction-trigger">
+                <span class="trigger-chip">HUD Forces</span>
+              </div>
+              <div class="interaction-detail">
+                <div class="detail-header">
+                  <h4 class="action-name">물리 엔진 및 재정렬 제어</h4>
+                  <span class="status-indicator">Physics</span>
+                </div>
+                <p class="action-desc">척력(Repulsion)과 노드 거리 슬라이더로 성단 밀도를 조절하고, '재정렬(Relayout)'로 드래그 고정을 풀어 MOC 군집을 새로 정돈하거나 '고정(Freeze)'으로 고정해 안정적으로 탐색합니다.</p>
+              </div>
+            </div>
+
+          </div>
+        </section>
+
+      </div>
+
+      <!-- Modal Footer -->
+      <footer class="modal-footer">
+        <div class="footer-tip">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
+          <span><strong>ProTip:</strong> 상단 검색창에 키워드를 입력하면 노드를 실시간 하이라이트할 수 있습니다.</span>
+        </div>
+        <button id="modal-confirm-btn" class="modal-action-btn" onclick="closeGuideModal()" type="button">확인 (닫기)</button>
+      </footer>
+
+    </div>
+  </div>
+
+  <!-- Graph app script is injected by build_okf_graph_view. -->
+</body>
+</html>
