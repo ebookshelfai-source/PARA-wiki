@@ -12,14 +12,54 @@ on:
         type: string
 
 permissions:
-  contents: write
+  contents: read
+
+concurrency:
+  group: release-${{ inputs.tag || github.ref_name }}
+  cancel-in-progress: false
 
 jobs:
-  release:
+  verify:
     runs-on: ubuntu-latest
+    outputs:
+      commit: ${{ steps.source.outputs.commit }}
+      create-tag: ${{ steps.source.outputs.create-tag }}
+      filename: ${{ steps.pack.outputs.filename }}
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Select release commit
+        id: source
+        env:
+          RELEASE_TAG: ${{ inputs.tag || github.ref_name }}
+        run: |
+          tag_ref="refs/tags/$RELEASE_TAG"
+          if [[ "$RELEASE_TAG" != v* ]] || ! git check-ref-format "$tag_ref"; then
+            echo "Invalid release tag. Expected a Git tag with a v prefix." >&2
+            exit 1
+          fi
+          event_commit="$(git rev-parse --verify "$GITHUB_SHA^{commit}")"
+          create_tag=false
+          if git show-ref --verify --quiet "$tag_ref"; then
+            commit="$(git rev-parse --verify "$tag_ref^{commit}")"
+            if [[ "$GITHUB_EVENT_NAME" == push && "$commit" != "$event_commit" ]]; then
+              echo "The pushed tag has moved since the workflow was triggered." >&2
+              exit 1
+            fi
+          elif [[ "$GITHUB_EVENT_NAME" == workflow_dispatch ]]; then
+            commit="$event_commit"
+            create_tag=true
+          else
+            echo "The pushed tag is missing." >&2
+            exit 1
+          fi
+          git checkout --detach "$commit"
+          printf 'commit=%s\ncreate-tag=%s\n' "$commit" "$create_tag" >> "$GITHUB_OUTPUT"
+          echo "Verifying $RELEASE_TAG at $commit"
 
       - name: Setup Node.js
         uses: actions/setup-node@v4
@@ -28,29 +68,103 @@ jobs:
           cache: npm
           cache-dependency-path: packages/wiki/package-lock.json
 
-      - name: Install package dependencies
-        working-directory: packages/wiki
-        run: npm ci
+      - name: Check tag matches package version
+        env:
+          RELEASE_TAG: ${{ inputs.tag || github.ref_name }}
+        run: |
+          expected_tag="v$(node -p 'require("./packages/wiki/package.json").version')"
+          if [[ "$RELEASE_TAG" != "$expected_tag" ]]; then
+            echo "Release tag must match the package version ($expected_tag)." >&2
+            exit 1
+          fi
 
       - name: Run full test suite
         run: npm test
 
-      - name: Pack wiki CLI tarball
-        working-directory: packages/wiki
+      - name: Checkout release smoke check and public example
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.workflow_sha }}
+          path: .release-checks
+          persist-credentials: false
+          sparse-checkout: |
+            .github/scripts
+            tests/support
+            wiki/personal/knowledge
+
+      - name: Pack and verify the release tarball
+        id: pack
+        shell: bash
         run: |
-          npm pack --pack-destination "$RUNNER_TEMP"
-          tarball="$(ls "$RUNNER_TEMP"/llm-kms-wiki-*.tgz | head -n 1)"
-          cp "$tarball" "$RUNNER_TEMP/llm-kms-wiki.tgz"
+          release_dir="$RUNNER_TEMP/wiki-release"
+          install_dir="$RUNNER_TEMP/wiki-release-install"
+          mkdir "$release_dir"
+          (
+            cd packages/wiki
+            npm pack --json --pack-destination "$release_dir"
+          ) > "$RUNNER_TEMP/wiki-pack.json"
+          filename="$(node -p 'const [pack] = require(process.argv[1]); pack.filename' "$RUNNER_TEMP/wiki-pack.json")"
+          tarball="$release_dir/$filename"
+          npm install --prefix "$install_dir" --ignore-scripts --no-audit --no-fund "$tarball"
+          node .release-checks/.github/scripts/check-public-example.mjs \
+            "$install_dir/node_modules/.bin/wiki" "$install_dir/node_modules/.bin/wiki-mcp"
+          cp "$tarball" "$release_dir/llm-kms-wiki.tgz"
+          cmp "$tarball" "$release_dir/llm-kms-wiki.tgz"
+          printf 'filename=%s\n' "$filename" >> "$GITHUB_OUTPUT"
+
+      - name: Save verified release files
+        uses: actions/upload-artifact@v4
+        with:
+          name: wiki-release
+          path: ${{ runner.temp }}/wiki-release/*.tgz
+          if-no-files-found: error
+
+  publish:
+    needs: verify
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Get verified release files
+        uses: actions/download-artifact@v4
+        with:
+          name: wiki-release
+          path: ${{ runner.temp }}/wiki-release
 
       - name: Publish GitHub Release
+        shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
           RELEASE_TAG: ${{ inputs.tag || github.ref_name }}
+          VERIFIED_COMMIT: ${{ needs.verify.outputs.commit }}
+          CREATE_TAG: ${{ needs.verify.outputs.create-tag }}
+          TARBALL_FILENAME: ${{ needs.verify.outputs.filename }}
         run: |
-          if gh release view "$RELEASE_TAG" >/dev/null 2>&1; then
-            gh release upload "$RELEASE_TAG" "$RUNNER_TEMP"/llm-kms-wiki*.tgz --clobber
+          tag_ref="refs/tags/$RELEASE_TAG"
+          remote="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY.git"
+          read_tag_commit() {
+            git ls-remote "$remote" "$tag_ref" "$tag_ref^{}" |
+              awk -v ref="$tag_ref" '
+                $2 == ref { direct = $1 }
+                $2 == ref "^{}" { peeled = $1 }
+                END { print (peeled != "" ? peeled : direct) }
+              '
+          }
+          remote_commit="$(read_tag_commit)"
+          if [[ -z "$remote_commit" && "$CREATE_TAG" == true ]]; then
+            gh api --method POST "repos/$GITHUB_REPOSITORY/git/refs" -f ref="$tag_ref" -f sha="$VERIFIED_COMMIT" > /dev/null
+            remote_commit="$(read_tag_commit)"
+          fi
+          if [[ "$remote_commit" != "$VERIFIED_COMMIT" ]]; then
+            echo "The release tag does not point to the verified commit." >&2
+            exit 1
+          fi
+          release_dir="$RUNNER_TEMP/wiki-release"
+          assets=("$release_dir/$TARBALL_FILENAME" "$release_dir/llm-kms-wiki.tgz")
+          cmp "${assets[0]}" "${assets[1]}"
+          if gh release view "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release upload "$RELEASE_TAG" "${assets[@]}" --repo "$GITHUB_REPOSITORY" --clobber
           else
-            gh release create "$RELEASE_TAG" "$RUNNER_TEMP"/llm-kms-wiki*.tgz \
-              --title "$RELEASE_TAG" \
-              --generate-notes
+            gh release create "$RELEASE_TAG" "${assets[@]}" --repo "$GITHUB_REPOSITORY" \
+              --verify-tag --title "$RELEASE_TAG" --generate-notes
           fi

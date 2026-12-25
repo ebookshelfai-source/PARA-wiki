@@ -1,0 +1,24 @@
+name: Bug report
+description: Report a problem with the CLI, MCP server, or agent skills.
+body:
+  - type: textarea
+    id: environment
+    attributes:
+      label: Environment
+      description: Include the PARA-wiki version or commit, OS, Node.js version, and agent or MCP client if relevant.
+    validations:
+      required: true
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: Steps to reproduce
+      description: Include the command or prompt and a minimal public example or synthetic note.
+    validations:
+      required: true
+  - type: textarea
+    id: behavior
+    attributes:
+      label: Expected and actual behavior
+      description: Include relevant output with private information and credentials removed.
+    validations:
+      required: true

@@ -2,7 +2,7 @@
 
 **English** · [한국어](README.ko.md) · [Quick start](#quick-start) · [Documentation](#documentation) · [Example wiki (Korean)](wiki/personal/knowledge/index.md)
 
-PARA-wiki organizes local Markdown files into Projects, Areas, Resources, and Archives. Codex helps review new material, and Obsidian lets you find notes by index or tag and edit project documents directly.
+PARA-wiki organizes local Markdown files into Projects, Areas, Resources, and Archives. Ask Codex a question about your project and get an answer with links to the notes it used. Open the same files in Obsidian to browse by index or tag and edit project documents.
 
 ![A notebook of linked Markdown pages in a file organizer with four tabs for PARA](assets/para-wiki-cover.webp)
 
@@ -22,9 +22,9 @@ Put a Markdown note in your wiki's `wiki/personal/inbox/`. For example, save “
 
 > Use `$knowledge-curator` to review `sample.md` in the inbox at `<absolute path to the wiki folder>`. Show me the proposed note, its destination, the index changes, and where the original will be kept.
 
-Review the preview and approve it. Codex saves the reviewed note under `wiki/personal/knowledge/` and preserves the original under `wiki/personal/inbox/_processed/`. Check the result by asking Codex to search the wiki.
+Review the preview and approve it. Codex saves the reviewed note under `wiki/personal/knowledge/` and preserves the original under `wiki/personal/inbox/_processed/`. In the same conversation, ask a question to check the result.
 
-> Use `$knowledge-curator` to search the wiki at `<absolute path to the wiki folder>`. What should I record after a meeting? Link to the note you used.
+> According to my wiki, what should I record after a meeting? Link to the note you used.
 
 To follow the same workflow in a terminal, see the [CLI guide (Korean)](packages/wiki/README.md#가져올-메모-검토하기).
 
@@ -39,6 +39,14 @@ To follow the same workflow in a terminal, see the [CLI guide (Korean)](packages
 **Manage your project documents in Obsidian.** Open `wiki/personal/knowledge/` as a vault and keep plans, meeting notes, and references in project folders under `project/`. Use a project's `index.md` to jump to its documents and edit `overview.md` to track tasks and progress. [Example team wiki project (Korean)](wiki/personal/knowledge/project/team-wiki/overview.md)
 
 ## Find information
+
+### Ask Codex
+
+Open the project in Codex with `knowledge-curator` installed and ask about your wiki in plain language. Codex uses the skill to find and read the relevant notes, then answers with links to its sources. If the wiki lives in a separate folder, include its path in your question. [Set up the skill in another project](#set-up-para-wiki-in-another-project-with-codex)
+
+> What tasks are still open in the team wiki rollout project (“팀 위키 첫 적용”)? Check the wiki and link to the project note.
+
+### Search with the CLI
 
 With the CLI installed, run this query from the root of the checkout to search the public example. [CLI installation](#1-install-the-wiki-cli)
 

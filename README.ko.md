@@ -2,7 +2,7 @@
 
 [English](README.md) · **한국어** · [빠른 시작](#빠른-시작) · [사용 문서](#사용-문서) · [공개 예제 위키](wiki/personal/knowledge/index.md)
 
-PARA-wiki는 로컬 Markdown 문서를 프로젝트·영역·자료·보관으로 정리하는 위키입니다. 새 자료는 Codex와 함께 검토하고, Obsidian에서는 목차와 태그로 문서를 찾고 프로젝트 자료를 직접 편집할 수 있습니다.
+PARA-wiki는 로컬 Markdown 문서를 프로젝트·영역·자료·보관으로 정리하는 위키입니다. Codex에 프로젝트에 관해 질문하면 위키에서 답을 찾고 근거 문서 링크를 보여줍니다. Obsidian에서는 같은 문서를 목차와 태그로 찾아 직접 편집할 수 있습니다.
 
 ![PARA의 네 분류를 나타내는 폴더와 서로 연결된 Markdown 문서](assets/para-wiki-cover.webp)
 
@@ -22,9 +22,9 @@ Codex가 제안한 경로를 확인하고 초기화를 승인하세요. 다음 �
 
 > `$knowledge-curator`로 `<위키를 둔 절대 경로>`의 inbox에 있는 `sample.md`를 검토해 줘. 정리할 문서 내용과 위치, 바뀔 목차, 원본 보관 경로를 미리 보여줘.
 
-미리보기를 확인한 뒤 반영을 승인하세요. 정리한 문서는 `wiki/personal/knowledge/`에 저장되고 원본은 `wiki/personal/inbox/_processed/`에 보존됩니다. Codex에 검색을 요청해 반영 결과를 확인할 수 있습니다.
+미리보기를 확인한 뒤 반영을 승인하세요. 정리한 문서는 `wiki/personal/knowledge/`에 저장되고 원본은 `wiki/personal/inbox/_processed/`에 보존됩니다. 같은 대화에서 질문해 반영 결과를 확인할 수 있습니다.
 
-> `$knowledge-curator`로 `<위키를 둔 절대 경로>`에서 회의록에 무엇을 기록해야 하는지 찾아줘. 근거로 사용한 문서 링크도 알려줘.
+> 내 위키를 보면 회의가 끝난 뒤 무엇을 기록해야 해? 근거 문서도 링크해 줘.
 
 터미널에서 같은 실습을 진행하려면 [CLI 가이드](packages/wiki/README.md#가져올-메모-검토하기)를 참고하세요.
 
@@ -39,6 +39,14 @@ Codex가 제안한 경로를 확인하고 초기화를 승인하세요. 다음 �
 **프로젝트별로 내 문서를 관리합니다.** `wiki/personal/knowledge/`를 Obsidian 볼트로 열면 `project/` 아래에서 프로젝트별 계획, 회의록, 참고자료를 관리할 수 있습니다. 각 프로젝트 폴더의 `index.md`로 관련 문서에 바로 이동하고, `overview.md`에서 할 일과 진행 상황을 갱신하세요. [팀 위키 프로젝트 예제](wiki/personal/knowledge/project/team-wiki/overview.md)
 
 ## 정보 찾기
+
+### Codex에 질문하기
+
+`knowledge-curator`가 설치된 프로젝트를 Codex에서 열고 평소처럼 위키에 관해 질문하세요. Codex가 스킬을 사용해 관련 문서를 검색하고 읽은 뒤, 근거 문서 링크와 함께 답합니다. 위키가 별도 폴더에 있으면 질문에 경로를 덧붙이세요. [다른 프로젝트에 스킬 설정하기](#에이전트를-통해-다른-프로젝트에-적용하기)
+
+> ‘팀 위키 첫 적용’ 프로젝트에서 아직 남은 할 일이 뭐야? 위키에서 확인하고 프로젝트 문서도 링크해 줘.
+
+### CLI로 검색하기
 
 CLI를 설치한 상태에서 체크아웃 루트에서 아래 명령을 실행하면 공개 예제 위키를 검색할 수 있습니다. [CLI 설치 방법](#1-wiki-cli-설치-github-release-에셋)
 

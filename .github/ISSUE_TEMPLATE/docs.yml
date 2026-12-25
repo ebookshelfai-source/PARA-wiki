@@ -1,0 +1,23 @@
+name: Documentation issue
+description: Report a missing, incorrect, or confusing instruction.
+body:
+  - type: input
+    id: page
+    attributes:
+      label: Page and section
+      description: Paste the documentation link or file path and section title.
+    validations:
+      required: true
+  - type: textarea
+    id: blocker
+    attributes:
+      label: Where you got stuck
+      description: Describe what you were trying to do, the step you followed, and what happened.
+    validations:
+      required: true
+  - type: textarea
+    id: suggestion
+    attributes:
+      label: Suggested clarification
+    validations:
+      required: false
