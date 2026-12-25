@@ -10,7 +10,7 @@ Node.js 24 이상에서 OKF v0.2 Markdown 위키를 검색하고 검토합니다
 
 ### 실습용 위키 준비
 
-이 예제는 macOS와 Linux의 셸, Node.js 24 이상과 Git을 사용합니다. 이미 실습 위키와 아래 샘플이 있고 경로 변수를 설정했다면 [계획 작성](#계획-작성)부터 실행하세요.
+이 예제는 macOS와 Linux의 셸, Node.js 24 이상과 Git을 사용합니다. 아래 명령을 실행하면 새 임시 위키와 실습용 메모가 만들어집니다.
 
 설치한 `wiki` 명령으로 새 실습 위키를 만듭니다. 소스에서 빌드했다면 패키지 디렉터리에서 `wiki_cli="$PWD/dist/cli.js"; wiki() { node "$wiki_cli" "$@"; }`를 먼저 실행하세요. 현재 프로젝트에만 설치했다면 설치 디렉터리에서 `wiki_bin="$PWD/node_modules/.bin/wiki"; wiki() { "$wiki_bin" "$@"; }`를 실행하세요.
 
@@ -46,8 +46,8 @@ wiki ingest draft --project "$wiki_bundle" --source inbox/sample.md --output "$w
 
 wiki ingest read --project "$wiki_bundle" --path inbox/sample.md > "$wiki_run/source.json"
 wiki ingest read --project "$wiki_bundle" --path resource/reference/index.md > "$wiki_run/target-index.json"
-cat "$wiki_run/source.json" "$wiki_run/target-index.json"
-cat "$wiki_bundle/index.md" "$wiki_bundle/log.md"
+wiki ingest read --project "$wiki_bundle" --path index.md > "$wiki_run/root-index.json"
+cat "$wiki_run/source.json" "$wiki_run/root-index.json" "$wiki_run/target-index.json"
 ```
 
 `draft`의 항목은 `pending` 상태입니다. 아래 예제는 위 샘플 한 건의 원문과 목차에 근거해 `promote` 판단을 기록합니다. 실제 메모는 검토한 내용에 따라 반영(`promote`)하거나 이유를 써서 보류(`defer`)하세요. 계획의 공통 형식은 소스 체크아웃의 `.agents/skills/knowledge-curator/references/llm-ingest.md`에 있습니다.
@@ -63,6 +63,7 @@ const source = 'inbox/sample.md';
 const quote = '회의가 끝나면 결정 사항과 다음 할 일의 담당자를 기록한다.';
 
 plan.read_set[source] = read('source.json').digest;
+plan.read_set['index.md'] = read('root-index.json').digest;
 plan.read_set['resource/reference/index.md'] = read('target-index.json').digest;
 Object.assign(plan.items[0], {
   decision: 'promote',
@@ -78,7 +79,7 @@ Object.assign(plan.items[0], {
   assessment: {
     purpose: 'resource',
     rationale: '여러 회의에서 참고할 수 있는 작성 팁이다.',
-    alternative: '특정 프로젝트의 진행 기록이 아니므로 project에 두지 않는다.',
+    alternative: 'project는 특정 프로젝트의 진행 기록에 사용한다.',
     relations_review: '실습 위키에서 별도로 연결할 회의 관련 문서를 찾지 못했다.',
   },
   evidence: [{ path: source, quote }],
@@ -117,20 +118,24 @@ wiki() { node "$wiki_cli" "$@"; }
 wiki status --project "$wiki_host"
 ```
 
+전역 설치한 CLI는 새 셸에서도 `wiki`를 바로 실행할 수 있습니다. 로컬 설치를 사용한다면 설치 디렉터리의 `node_modules/.bin/wiki` 절대 경로로 호출하세요.
+
 - `wiki/personal/knowledge/`는 검토한 Markdown을 보관하는 독립 Git 저장소입니다. 스타터는 네 PARA 폴더의 목차를 루트 `index.md`에 연결합니다. 종료된 프로젝트나 비활성 자료를 따로 보관할 필요가 없다면 `archive/`와 그 목차 링크는 생략할 수 있습니다.
 - `wiki/personal/inbox/`는 검토할 메모와 첨부를 담습니다. inbox에서 반영한 원본은 `wiki/personal/inbox/_processed/`에 보존됩니다.
 - `init`, `status`, `backup`, `sync`의 `--project`에는 호스트 폴더를 지정합니다. 검색, 검증, 인제스트에는 `wiki/personal/knowledge/` 경로를 지정합니다. 번들 명령은 `KNOWLEDGE_ROOT` 또는 현재 디렉터리 기준 `wiki/personal/knowledge`도 사용합니다.
-- `wiki backup`은 지식 저장소에 커밋을 남깁니다. `wiki/personal/inbox/_processed/`의 원본은 별도로 백업해야 합니다.
-- 빠른 시작의 `local` 정책은 커밋을 로컬에 보관합니다. GitHub와 동기화할 위키를 만들 때는 지식 전용 비공개 원격을 지정하고, 초기화할 때 `--sync-policy manual`(직접 `wiki sync` 실행) 또는 `--sync-policy auto`(백업 커밋 후 자동 동기화)를 선택하세요. 로그인한 GitHub CLI(`gh`)에서 원격의 비공개 여부를 확인할 수 있어야 하며, Git에도 해당 원격의 쓰기 권한이 필요합니다. `wiki status --project "$wiki_host"`의 `remote_visibility`로 확인 결과를 볼 수 있습니다.
+- `wiki backup`은 지식 저장소의 변경 사항을 Git 커밋으로 저장합니다. 호스트의 `wiki/personal/inbox/`(처리된 원본 포함)와 `.wiki/`는 별도로 백업하세요.
+- 빠른 시작의 `local` 정책은 커밋을 로컬에 보관합니다. GitHub와 동기화할 위키를 만들 때는 지식 전용 비공개 원격을 지정하고, 초기화할 때 `--sync-policy manual`(직접 `wiki sync` 실행) 또는 `--sync-policy auto`(백업 커밋 후 자동 동기화)를 선택하세요. 로그인한 GitHub CLI(`gh`)에서 원격의 비공개 여부를 확인할 수 있어야 하며, Git에도 해당 원격의 쓰기 권한이 필요합니다. `wiki status --project "$wiki_host"`의 `remote_visibility.is_private`가 `true`여야 동기화가 진행됩니다. 실제 푸시 주소도 확인된 원격 주소와 일치해야 합니다.
 
 이름과 이메일을 위키 Git 저장소에만 설정하고 첫 백업을 만들려면 아래 값을 바꿔 실행하세요.
 
 ```sh
 git -C "$wiki_bundle" config --local user.name "Your Name"
-# Set wiki_git_email to your preferred commit email first.
-git -C "$wiki_bundle" config --local user.email "$wiki_git_email"
+git -C "$wiki_bundle" config --local user.email "YOUR_COMMIT_EMAIL"
 wiki backup --project "$wiki_host" --message "Update knowledge"
+wiki status --project "$wiki_host"
 ```
+
+로컬 실습 위키는 백업 후 상태의 `message`가 `clean`으로 표시됩니다.
 
 
 ## 에이전트에서 검색하기

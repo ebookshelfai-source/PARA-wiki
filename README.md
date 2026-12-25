@@ -1,64 +1,108 @@
 # PARA-wiki
 
-메모와 첨부를 모아 두고, 검토한 내용을 Markdown 위키로 정리하는 도구입니다.
+**English** · [한국어](README.ko.md) · [Quick start](#quick-start) · [Documentation](#documentation) · [Example wiki (Korean)](wiki/personal/knowledge/index.md)
 
-[PARA 예시 위키](wiki/personal/knowledge/index.md)에서 Project, Area, Resource, Archive의 실제 문서를 탐색할 수 있습니다. 처음 사용한다면 [설치와 첫 검색](wiki/personal/knowledge/resource/reference/getting-started.md)부터 시작하세요. 개인 위키는 별도 작업 폴더에 초기화합니다.
+PARA-wiki organizes local Markdown files into Projects, Areas, Resources, and Archives. Codex helps review new material, and Obsidian lets you find notes by index or tag and edit project documents directly.
 
-## 설치하기
+![A notebook of linked Markdown pages in a file organizer with four tabs for PARA](assets/para-wiki-cover.webp)
 
-Node.js 24 이상, npm, 위키 초기화용 Git이 필요합니다.
+Explore the public example on GitHub before setting anything up. The [team wiki project overview (Korean)](wiki/personal/knowledge/project/team-wiki/overview.md) shows how a project keeps its tasks and related notes together.
 
-### 1. `wiki` CLI 설치 (GitHub Release 에셋)
+## Quick start
 
-최신 릴리스의 `.tgz` 에셋으로 `wiki`와 `wiki-mcp` 명령을 전역 설치할 수 있습니다.
+Clone this repository and open the checkout in Codex. Have Git, Node.js 24 or later, and npm available so Codex can set up the wiki tools. Use a new folder outside the checkout for your own wiki, and give Codex its full path.
+
+> Use `$knowledge-curator` to preview a new PARA-wiki at `<absolute path to the wiki folder>`. Prepare the CLI and use the local sync policy. After I approve and you create the wiki, tell me where to put new notes and which folder to open in Obsidian.
+
+Review the proposed paths and approve initialization. For the next steps, keep using the same wiki folder.
+
+## Ingest notes and attachments
+
+Put a Markdown note in your wiki's `wiki/personal/inbox/`. For example, save “After a meeting, record decisions and who owns each next action” in `sample.md`. If the note refers to a PDF or another attachment, keep the file beside the note and link to it with a relative Markdown link.
+
+> Use `$knowledge-curator` to review `sample.md` in the inbox at `<absolute path to the wiki folder>`. Show me the proposed note, its destination, the index changes, and where the original will be kept.
+
+Review the preview and approve it. Codex saves the reviewed note under `wiki/personal/knowledge/` and preserves the original under `wiki/personal/inbox/_processed/`. Check the result by asking Codex to search the wiki.
+
+> Use `$knowledge-curator` to search the wiki at `<absolute path to the wiki folder>`. What should I record after a meeting? Link to the note you used.
+
+To follow the same workflow in a terminal, see the [CLI guide (Korean)](packages/wiki/README.md#가져올-메모-검토하기).
+
+## How it works
+
+![AI review and approval lead to OKF Markdown with an index and project tag. Project documents can be browsed and edited in Obsidian.](assets/para-wiki-workflow.webp)
+
+**Review new material.** Codex reads notes and attachments in the inbox and proposes edits, file locations, and index updates. Once you approve the preview, the wiki is updated and the originals are preserved under `inbox/_processed/`.
+
+**Find notes by index or tag without AI.** Following Open Knowledge Format (OKF) 0.2, each folder's `index.md` links to its notes and subfolders. Start at the root index and follow the links, or use an Obsidian search such as `tag:#project/team-wiki` to find related notes together. [Public wiki index (Korean)](wiki/personal/knowledge/index.md) · [Obsidian tags help](https://obsidian.md/help/Editing%2Band%2Bformatting/Tags)
+
+**Manage your project documents in Obsidian.** Open `wiki/personal/knowledge/` as a vault and keep plans, meeting notes, and references in project folders under `project/`. Use a project's `index.md` to jump to its documents and edit `overview.md` to track tasks and progress. [Example team wiki project (Korean)](wiki/personal/knowledge/project/team-wiki/overview.md)
+
+## Find information
+
+With the CLI installed, run this query from the root of the checkout to search the public example. [CLI installation](#1-install-the-wiki-cli)
+
+```sh
+wiki search --project wiki/personal/knowledge --query "팀 위키 첫 적용"
+```
+
+Look for `project/team-wiki/overview.md` in the results. Open the returned `path` relative to `wiki/personal/knowledge/`.
+
+## Documentation
+
+- [Set up and search the example wiki (Korean)](wiki/personal/knowledge/resource/reference/getting-started.md)
+- [Review and apply an inbox note with the CLI (Korean)](packages/wiki/README.md#가져올-메모-검토하기)
+- [Back up and sync the wiki with the CLI (Korean)](packages/wiki/README.md#내-위키-사용하기)
+- [Connect MCP search to an agent (Korean)](packages/wiki/README.md#에이전트에서-검색하기)
+- [Open the wiki in Obsidian](#open-the-wiki-in-obsidian)
+
+## Installation
+
+You need Node.js 24 or later, npm, and Git to initialize a wiki.
+
+### 1. Install the `wiki` CLI
+
+Install the latest GitHub release asset to make both `wiki` and `wiki-mcp` available globally.
 
 ```sh
 npm install --global https://github.com/ebookshelfai-source/PARA-wiki/releases/latest/download/llm-kms-wiki.tgz
 wiki --help
 ```
 
-특정 프로젝트 폴더에만 설치하려면 `--prefix`로 별도 경로(예: `.wiki/tools/wiki-cli`)를 지정하거나, 저장소를 클론한 뒤 `packages/wiki`에서 `npm ci && npm run build`로 직접 빌드하세요.
+To install in a specific project, pass a local path such as `.wiki/tools/wiki-cli` to `--prefix`. To build from source, clone this repository and run `npm ci && npm run build` in `packages/wiki`.
 
-### 2. `knowledge-curator`와 `markitdown` 스킬 설치
+### 2. Install the `knowledge-curator` and `markitdown` skills
 
-대상 프로젝트 루트에서 아래 명령으로 스킬을 설치할 수 있습니다.
+Run this command from the target project's root.
 
 ```sh
 npx skills add ebookshelfai-source/PARA-wiki
 ```
 
-직접 복사하려면 이 저장소를 클론한 뒤 `.agents/skills/` 아래의 `knowledge-curator/`와 `markitdown/` 폴더를 모두 대상 프로젝트의 `.agents/skills/`에 두세요.
+For manual installation, clone this repository and copy the `knowledge-curator/` and `markitdown/` folders from its `.agents/skills/` directory into the target project's `.agents/skills/` directory.
 
-첨부의 본문을 Markdown으로 읽을 때는 MarkItDown을 프로젝트 전용 환경에 설치할 수 있습니다. 설치 절차는 [Microsoft GitHub에서 설치하기](.agents/skills/markitdown/SKILL.md#install-from-microsoft-github)를 따르세요. `wiki --help`에 `--markitdown-python`이 없으면 이 저장소의 소스로 CLI를 빌드하세요.
+To extract attachment content as Markdown, you can install MarkItDown in a project-specific environment. Follow the [installation instructions for Microsoft's GitHub repository](.agents/skills/markitdown/SKILL.md#install-from-microsoft-github). If `wiki --help` does not show `--markitdown-python`, build the CLI from this repository.
 
-## 빠른 시작
+## Open the wiki in Obsidian
 
-스킬과 CLI가 준비된 프로젝트(또는 이 저장소)에서 Codex를 열고 아래처럼 요청하세요. 스킬은 `PATH`나 로컬 경로에서 `wiki` 명령을 먼저 찾고, 없으면 공식 릴리스 에셋 또는 로컬 소스에서 준비합니다.
+1. In Obsidian, open **Manage Vaults** and choose **Open folder as vault**.
+2. Select `wiki/personal/knowledge/` inside the wiki folder you gave Codex. To explore the public example in Obsidian, select that same subfolder in the source checkout. For a named database, select its `wiki/<db>/knowledge/` folder.
+3. Open `index.md` from the file list to browse the wiki, or use Obsidian search to find notes.
 
-> `$knowledge-curator`로 `<위키를 둘 절대 경로>`에 새 로컬 위키를 만들 계획을 보여줘.
+Obsidian opens the same local Markdown files used by `wiki search`. The sibling inbox remains outside this vault. Keep note links in relative Markdown format so they work in Obsidian and on GitHub. See [Obsidian's vault setup guide](https://obsidian.md/help/manage-vaults).
 
-초기화 결과를 확인하고 적용을 요청하면 `wiki/personal/inbox/`에는 검토할 자료를, `wiki/personal/knowledge/`에는 정리한 문서를 둘 수 있습니다. 위키 목차는 `wiki/personal/knowledge/index.md`입니다.
+## Set up PARA-wiki in another project with Codex
 
-## 메모 정리하기
+If you have a local clone of this repository, open Codex in the target project and give it the path to this README along with a request like this:
 
-`wiki/personal/inbox/`에 메모를 넣고 아래처럼 요청하세요. 위키가 다른 폴더에 있다면 그 경로도 알려 주세요.
+> Read this README and install PARA-wiki's `knowledge-curator` skill in the current project. Set up the CLI, then check compatibility if there is an existing wiki or show me a preview of local initialization.
 
-> `$knowledge-curator`로 inbox의 메모를 검토하고, 어떤 문서로 정리할지 미리보기로 보여줘.
+Codex follows these steps.
 
-미리보기를 확인한 뒤 반영을 요청하세요. 반영한 메모의 원본은 `wiki/personal/inbox/_processed/`에 보관됩니다. 검색, 링크 점검, 백업, 원격 동기화도 요청할 수 있습니다. 초기화·반영·백업·동기화는 스킬이 미리보기를 보여주고 확인을 받은 뒤 진행합니다. [스킬 안내](.agents/skills/knowledge-curator/SKILL.md)
+1. Check for existing skills, then copy `knowledge-curator/` and `markitdown/` from the **PARA-wiki source** checkout's `.agents/skills/` directory to the target project's `.agents/skills/` directory.
+2. Read the installed skills' `SKILL.md` files and set up the CLI. Use an existing `wiki` installation when available, or install from local source, a `.tgz` file, or an official GitHub release asset. See the [CLI setup guide](.agents/skills/knowledge-curator/references/cli-setup.md).
+3. Check compatibility if the target project already has `wiki/personal/knowledge/`. For a new wiki, preview where `wiki/personal/knowledge/` and `wiki/personal/inbox/` will be created and initialize them after approval.
 
-## 에이전트를 통해 다른 프로젝트에 적용하기
+For direct CLI use or MCP search setup, see the [CLI guide (Korean)](packages/wiki/README.md).
 
-저장소를 로컬에 클론해 둔 상태라면, 대상 프로젝트에서 Codex를 열고 이 README의 경로와 함께 아래처럼 요청할 수도 있습니다.
-
-> 이 README를 읽고 현재 프로젝트에 PARA-wiki의 `knowledge-curator` 스킬을 배치해 줘. CLI를 준비한 뒤, 위키가 있으면 호환성을 확인하고 없으면 로컬 초기화 미리보기를 보여줘.
-
-에이전트는 다음 순서로 진행합니다.
-
-1. 이 README가 있는 **PARA-wiki 소스**의 `.agents/skills/`에서 `knowledge-curator/`와 `markitdown/`을 대상 프로젝트의 `.agents/skills/`에 복사합니다. 기존 스킬이 있으면 그 내용을 먼저 확인합니다.
-2. 대상 프로젝트에 있는 스킬의 `SKILL.md`를 읽고 CLI를 준비합니다. 기존 `wiki`를 우선 사용하고, 없으면 로컬 소스·`.tgz` 또는 공식 GitHub Release 에셋에서 설치합니다. [CLI 준비 절차](.agents/skills/knowledge-curator/references/cli-setup.md)
-3. 대상 프로젝트의 `wiki/personal/knowledge/`가 있으면 호환성을 확인합니다. 새 위키가 필요하면 `wiki/personal/knowledge/`와 `wiki/personal/inbox/`를 어디에 만들지 미리 보여주고, 사용자 확인 후 초기화합니다.
-
-명령을 직접 실행하거나 MCP 검색을 연결하려면 [wiki 명령 사용법](packages/wiki/README.md)을 참고하세요.
-
-호스트에서 여러 지식 DB를 운영하려면 [여러 지식 DB 운영하기](packages/wiki/README.md#여러-지식-db-운영하기)를 참고하세요.
+For multiple knowledge databases in one workspace, see [Managing multiple knowledge databases (Korean)](packages/wiki/README.md#여러-지식-db-운영하기).
