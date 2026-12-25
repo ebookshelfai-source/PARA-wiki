@@ -85,18 +85,26 @@ function outboundLinks(path: string, body: string, found: Set<string>, sibling: 
   return [...edges].sort(compare).slice(0, 10);
 }
 
+export const defaultDatabase = "personal";
+export const defaultBundlePath = join("wiki", defaultDatabase, "knowledge");
+
 export function isHostProject(input: string): boolean {
   const root = resolve(input);
-  const knowledge = join(root, "docs", "knowledge");
-  return existsSync(join(knowledge, "index.md")) ||
-    (existsSync(knowledge) && existsSync(join(root, ".git")));
+  const hasGit = existsSync(join(root, ".git"));
+  const hasBundle = (knowledge: string) => existsSync(join(knowledge, "index.md")) ||
+    (hasGit && existsSync(knowledge));
+  if (hasBundle(join(root, "docs", "knowledge"))) return true;
+  const databases = join(root, "wiki");
+  return lstatSync(databases, { throwIfNoEntry: false })?.isDirectory() === true &&
+    readdirSync(databases, { withFileTypes: true })
+      .some(entry => entry.isDirectory() && hasBundle(join(databases, entry.name, "knowledge")));
 }
 
 export function bundleRoot(input: string): string {
   const root = realpathSync(input);
   if (!lstatSync(root).isDirectory() || root === dirname(root) ||
       isHostProject(root)) {
-    throw new Error("REFUSE_ROOT_AS_KNOWLEDGE_BUNDLE: use --project docs/knowledge or a bundle directory");
+    throw new Error("REFUSE_ROOT_AS_KNOWLEDGE_BUNDLE: use --project wiki/personal/knowledge or a bundle directory");
   }
   return root;
 }

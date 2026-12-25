@@ -29,7 +29,7 @@ test("installed Git workflow creates and publishes a new bundle with Node and Gi
   const env = {
     ...productEnv(data), PATH: [process.env.WIKI_TEST_BIN, gitBin].join(delimiter),
     GIT_AUTHOR_NAME: "Wiki", GIT_COMMITTER_NAME: "Wiki",
-    GIT_AUTHOR_EMAIL: "wiki@example.test", GIT_COMMITTER_EMAIL: "wiki@example.test",
+    GIT_AUTHOR_EMAIL: "wiki@localhost", GIT_COMMITTER_EMAIL: "wiki@localhost",
   };
   const project = join(data.base, "새 프로젝트");
   const remote = join(data.base, "origin.git");
@@ -46,7 +46,7 @@ test("installed Git workflow creates and publishes a new bundle with Node and Gi
   assert.equal(invoke("backup", ["--message", "Create wiki"]).local_backup_saved, true);
   assert.equal(invoke("sync").remote_published, true);
   assert.equal(invoke("status").message, "clean");
-  const checkout = join(project, "docs", "knowledge");
+  const checkout = join(project, "wiki", "personal", "knowledge");
   checked(gitPath, ["-C", checkout, "remote", "set-url", "origin", "https://example.test/wiki.git"]);
   assert.equal(invoke("sync", [], 2).phase, "remote-visibility");
   const alternate = join(data.base, "unverified.git");
@@ -235,7 +235,7 @@ test("backup refuses an invalid nested Git directory without staging the host re
   mkdirSync(gitBin);
   symlinkSync(gitPath, join(gitBin, "git"));
   const host = join(data.base, "host");
-  const root = join(host, "docs", "knowledge");
+  const root = join(host, "wiki", "personal", "knowledge");
   mkdirSync(join(root, ".git"), { recursive: true });
   checked(gitPath, ["init", host]);
   writeFileSync(join(host, "untracked.txt"), "Preserve me");
@@ -255,7 +255,7 @@ test("installed reorganize binds approval to the inventory and separates staging
   symlinkSync(gitPath, join(gitBin, "git"));
   const env = { ...productEnv(data), PATH: [process.env.WIKI_TEST_BIN, gitBin].join(delimiter),
     GIT_AUTHOR_NAME: "Wiki", GIT_COMMITTER_NAME: "Wiki",
-    GIT_AUTHOR_EMAIL: "wiki@example.test", GIT_COMMITTER_EMAIL: "wiki@example.test" };
+    GIT_AUTHOR_EMAIL: "wiki@localhost", GIT_COMMITTER_EMAIL: "wiki@localhost" };
   const root = join(data.base, "move");
   mkdirSync(join(root, "resource", "reference", "workflow"), { recursive: true });
   writeFileSync(join(root, ".knowledge-contract.json"), '{"knowledge_contract":"1"}\n');

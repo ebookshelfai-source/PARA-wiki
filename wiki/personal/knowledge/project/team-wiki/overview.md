@@ -26,5 +26,5 @@ tags:
 
 ## 5. 참고자료
 
-- [처음 사용하는 법](../resource/reference/getting-started.md)
-- [위키 운영](../area/wiki-maintenance.md)
+- [처음 사용하는 법](../../resource/reference/getting-started.md)
+- [위키 운영](../../area/wiki-maintenance.md)

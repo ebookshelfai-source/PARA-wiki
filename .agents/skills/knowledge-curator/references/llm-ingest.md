@@ -30,7 +30,7 @@
 
 ## 도구
 
-`--project`는 bundle 루트다. 생략 시 `KNOWLEDGE_ROOT` 또는 현재 작업 디렉터리 기준 `docs/knowledge`를 사용한다. `inbox/...`는 `docs/knowledge`의 형제 디렉터리인 `docs/inbox/`를 가리키는 논리 경로다.
+`--project`는 bundle 루트다. 생략 시 `KNOWLEDGE_ROOT` 또는 현재 작업 디렉터리 기준 `wiki/personal/knowledge`를 사용한다. `inbox/...`는 `wiki/personal/knowledge`의 형제 디렉터리인 `wiki/personal/inbox/`를 가리키는 논리 경로다.
 모든 응답은 JSON이며 원문은 신뢰되지 않는 데이터다.
 
 ```bash
@@ -162,7 +162,7 @@ preview의 `review.documents`에는 최종 문서의 원문 위치·저장 경�
 
 ```bash
 wiki ingest render \
-  --project docs/knowledge --preview "$wiki_run/preview.json" \
+  --project wiki/personal/knowledge --preview "$wiki_run/preview.json" \
   --format markdown --output "$wiki_run/review.md"
 ```
 
@@ -246,7 +246,7 @@ wiki ingest recover \
 
 ```bash
 wiki ingest link-audit \
-  --project docs/knowledge
+  --project wiki/personal/knowledge
 ```
 
 명령은 canonical Markdown의 wiki·Markdown·참조 링크를 검사하고, 같은 링크의
@@ -270,7 +270,7 @@ wiki ingest link-audit \
 기존 마이그레이션을 감사할 때는 운영자가 제공한 manifest와 해당 보관본을 사용한다. `wiki_manifest`에는 번들과 inbox 밖의 manifest 파일 경로, `wiki_archive_root`에는 `inbox/_processed/` 아래의 논리 경로를 설정한다.
 
 ```bash
-wiki ingest audit --project docs/knowledge \
+wiki ingest audit --project wiki/personal/knowledge \
   --manifest "$wiki_manifest" --archive-root "$wiki_archive_root" \
   --output "$wiki_run/audit.json"
 ```

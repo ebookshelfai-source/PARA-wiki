@@ -3,7 +3,7 @@
 `wiki connectivity`는 Markdown 링크에서 로컬 그래프를 만들고, 문서 연결 수와 누락된 색인 연결을 검토합니다. 결과는 실행 디렉터리의 JSON에 저장됩니다.
 
 ```sh
-wiki connectivity --project docs/knowledge \
+wiki connectivity --project wiki/personal/knowledge \
   --graph-output /path/to/run/graph.json \
   --output /path/to/run/connectivity.json
 ```
@@ -11,8 +11,8 @@ wiki connectivity --project docs/knowledge \
 이미 보유한 Graphify 0.9.65의 node-link 내보내기도 사용할 수 있습니다. 이때 그래프의 생성 시점과 문서 범위를 확인한 뒤, 최신 위키 인스펙트 결과와 함께 입력합니다.
 
 ```sh
-wiki inspect --project docs/knowledge > /path/to/run/inspect.json
-wiki connectivity --project docs/knowledge \
+wiki inspect --project wiki/personal/knowledge > /path/to/run/inspect.json
+wiki connectivity --project wiki/personal/knowledge \
   --graph /path/to/run/existing-graph.json --graphify-version 0.9.65 \
   --inspect /path/to/run/inspect.json --output /path/to/run/imported-connectivity.json
 ```

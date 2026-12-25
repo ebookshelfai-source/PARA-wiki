@@ -16,7 +16,7 @@ tags:
 
 ## 2. 기본정보
 
-새 메모를 검토하고 알맞은 위치에 배치한 뒤 연결을 점검한다. 미처 판단하지 못한 메모나 누락된 첨부는 inbox에 보류 이유를 남긴다. `wiki validate --project docs/knowledge --strict`로 번들의 구조를 점검한다.
+새 메모를 검토하고 알맞은 위치에 배치한 뒤 연결을 점검한다. 미처 판단하지 못한 메모나 누락된 첨부는 inbox에 보류 이유를 남긴다. `wiki validate --project wiki/personal/knowledge --strict`로 번들의 구조를 점검한다.
 
 ## 3. 진행정보
 

@@ -5,6 +5,7 @@ dist/
 
 # Keep local wiki content and generated review/benchmark data out of Git.
 /docs/
+/wiki/
 .wiki/
 .env
 .env.*

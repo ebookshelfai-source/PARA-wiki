@@ -17,15 +17,15 @@ Node.js 24 이상에서 OKF v0.2 Markdown 위키를 검색하고 검토합니다
 ```sh
 wiki_demo="$(mktemp -d)"
 wiki_host="$wiki_demo/workspace"
-wiki_bundle="$wiki_host/docs/knowledge"
-mkdir -p "$wiki_host/docs/inbox"
+wiki_bundle="$wiki_host/wiki/personal/knowledge"
+mkdir -p "$wiki_host/wiki/personal/inbox"
 git init --bare "$wiki_demo/knowledge.git"
 wiki_remote="$(node -p 'require("node:url").pathToFileURL(process.argv[1]).href' "$wiki_demo/knowledge.git")"
 wiki init --project "$wiki_host" --remote "$wiki_remote" --sync-policy local --okf-starter
 
 (
   set -C
-  cat > "$wiki_host/docs/inbox/sample.md" <<'EOF'
+  cat > "$wiki_host/wiki/personal/inbox/sample.md" <<'EOF'
 # 회의록 작성 팁
 
 회의가 끝나면 결정 사항과 다음 할 일의 담당자를 기록한다.
@@ -103,31 +103,32 @@ wiki validate --project "$wiki_bundle" --strict
 wiki search --project "$wiki_bundle" --query "회의록 작성 팁"
 ```
 
-검색 결과에 `resource/reference/meeting-notes.md`가 표시됩니다. `receipt.json`의 `promoted` 항목에서 원본 보관 경로를 확인할 수 있습니다. CLI가 표시하는 `inbox/_processed/…`는 호스트의 `docs/inbox/_processed/…`에 해당합니다.
+검색 결과에 `resource/reference/meeting-notes.md`가 표시됩니다. `receipt.json`의 `promoted` 항목에서 원본 보관 경로를 확인할 수 있습니다. CLI가 표시하는 `inbox/_processed/…`는 호스트의 `wiki/personal/inbox/_processed/…`에 해당합니다.
 
 ## 내 위키 사용하기
 
-새 셸에서 이미 만든 위키를 열려면 CLI와 위키 호스트의 실제 절대 경로를 넣으세요. `wiki_host`는 `docs/`가 들어 있는 폴더입니다.
+새 셸에서 이미 만든 위키를 열려면 CLI와 위키 호스트의 실제 절대 경로를 넣으세요. `wiki_host`는 `wiki/`가 들어 있는 폴더입니다.
 
 ```sh
 wiki_cli="/체크아웃의/절대/경로/packages/wiki/dist/cli.js"
 wiki_host="/위키의/절대/경로/workspace"
-wiki_bundle="$wiki_host/docs/knowledge"
+wiki_bundle="$wiki_host/wiki/personal/knowledge"
 wiki() { node "$wiki_cli" "$@"; }
 wiki status --project "$wiki_host"
 ```
 
-- `docs/knowledge/`는 검토한 Markdown을 보관하는 독립 Git 저장소입니다. 스타터는 네 PARA 폴더의 목차를 루트 `index.md`에 연결합니다. 종료된 프로젝트나 비활성 자료를 따로 보관할 필요가 없다면 `archive/`와 그 목차 링크는 생략할 수 있습니다.
-- `docs/inbox/`는 검토할 메모와 첨부를 담습니다. inbox에서 반영한 원본은 `docs/inbox/_processed/`에 보존됩니다.
-- `init`, `status`, `backup`, `sync`의 `--project`에는 호스트 폴더를 지정합니다. 검색, 검증, 인제스트에는 `docs/knowledge/` 경로를 지정합니다. 번들 명령은 `KNOWLEDGE_ROOT` 또는 현재 디렉터리 기준 `docs/knowledge`도 사용합니다.
-- `wiki backup`은 지식 저장소에 커밋을 남깁니다. `docs/inbox/_processed/`의 원본은 별도로 백업해야 합니다.
+- `wiki/personal/knowledge/`는 검토한 Markdown을 보관하는 독립 Git 저장소입니다. 스타터는 네 PARA 폴더의 목차를 루트 `index.md`에 연결합니다. 종료된 프로젝트나 비활성 자료를 따로 보관할 필요가 없다면 `archive/`와 그 목차 링크는 생략할 수 있습니다.
+- `wiki/personal/inbox/`는 검토할 메모와 첨부를 담습니다. inbox에서 반영한 원본은 `wiki/personal/inbox/_processed/`에 보존됩니다.
+- `init`, `status`, `backup`, `sync`의 `--project`에는 호스트 폴더를 지정합니다. 검색, 검증, 인제스트에는 `wiki/personal/knowledge/` 경로를 지정합니다. 번들 명령은 `KNOWLEDGE_ROOT` 또는 현재 디렉터리 기준 `wiki/personal/knowledge`도 사용합니다.
+- `wiki backup`은 지식 저장소에 커밋을 남깁니다. `wiki/personal/inbox/_processed/`의 원본은 별도로 백업해야 합니다.
 - 빠른 시작의 `local` 정책은 커밋을 로컬에 보관합니다. GitHub와 동기화할 위키를 만들 때는 지식 전용 비공개 원격을 지정하고, 초기화할 때 `--sync-policy manual`(직접 `wiki sync` 실행) 또는 `--sync-policy auto`(백업 커밋 후 자동 동기화)를 선택하세요. 로그인한 GitHub CLI(`gh`)에서 원격의 비공개 여부를 확인할 수 있어야 하며, Git에도 해당 원격의 쓰기 권한이 필요합니다. `wiki status --project "$wiki_host"`의 `remote_visibility`로 확인 결과를 볼 수 있습니다.
 
 이름과 이메일을 위키 Git 저장소에만 설정하고 첫 백업을 만들려면 아래 값을 바꿔 실행하세요.
 
 ```sh
 git -C "$wiki_bundle" config --local user.name "Your Name"
-git -C "$wiki_bundle" config --local user.email "you@example.com"
+# Set wiki_git_email to your preferred commit email first.
+git -C "$wiki_bundle" config --local user.email "$wiki_git_email"
 wiki backup --project "$wiki_host" --message "Update knowledge"
 ```
 
@@ -142,7 +143,7 @@ MCP 클라이언트의 stdio 서버 설정에 다음 항목을 추가합니다. 
     "wiki": {
       "command": "/absolute/path/to/node",
       "args": ["/absolute/path/to/PARA-wiki/packages/wiki/dist/mcp.js"],
-      "env": { "KNOWLEDGE_ROOT": "/absolute/path/to/workspace/docs/knowledge" }
+      "env": { "KNOWLEDGE_ROOT": "/absolute/path/to/workspace/wiki/personal/knowledge" }
     }
   }
 }
@@ -168,3 +169,11 @@ wiki convert --path "$attachment" --markitdown-python "$markitdown_python"
 PDF, DOCX, PPTX, XLSX, XLS, CSV, HTML, EPUB 및 Outlook MSG를 문서 단위 Markdown으로 반환합니다. 응답의 `source_path`, `source_digest`, `converter_id`로 원본을 확인할 수 있습니다. 페이지가 필요한 PDF는 기본 변환기의 `--page-index`와 `sections[].locator.page`를 사용하세요. MarkItDown 모드에서는 페이지 색인 옵션을 함께 사용할 수 없습니다.
 
 MarkItDown은 에이전트가 검색 결과의 첨부 원본을 열 때 선택하는 변환 도구입니다. `wiki_search`는 검토된 Markdown을 검색합니다.
+
+## 여러 지식 DB 운영하기
+
+기존 호스트 경로 옵션과 함께 `wiki init --db team-notes`를 사용하면 지식 체크아웃을 `wiki/team-notes/knowledge/`에 만든다. 실습 초기화 명령의 `--project`와 `--remote`를 그대로 지정한다. 수집할 자료는 별도로 만든 형제 폴더 `wiki/team-notes/inbox/`에 둔다. DB마다 이름과 전용 원격을 선택할 수 있다.
+
+- `init`, `status`, `backup`, `sync`에는 호스트 경로와 같은 `--db team-notes` 값을 넘긴다.
+- 검색과 검증에는 `--project wiki/team-notes/knowledge` 또는 해당 경로를 담은 `KNOWLEDGE_ROOT`를 사용한다.
+- 프로젝트 폴더의 `index.md`에는 목차 링크를 두고, 목표와 `project/*`, `type/*`, `status/*` 태그는 `overview.md`에 둔다. 주제별 자료는 함께 배치하고 다른 폴더의 문서는 상대 링크로 연결한다.

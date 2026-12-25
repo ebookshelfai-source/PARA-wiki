@@ -2,7 +2,7 @@ import { existsSync, lstatSync, mkdirSync, readdirSync, readFileSync, realpathSy
 import { dirname, join, resolve } from "node:path";
 import { compatibilityFromText, readCompatibility } from "./compatibility.js";
 import { git, remoteVisibility } from "./git.js";
-import { digest } from "./bundle.js";
+import { defaultDatabase, digest } from "./bundle.js";
 import { starterFiles } from "./starter.js";
 import { validateBundle } from "./validate.js";
 
@@ -30,20 +30,27 @@ function checkedGit(cwd: string, args: string[], message: string, next: string, 
   return result.stdout.trim();
 }
 
-function checkoutPath(project: string): string {
+function checkoutPath(project: string, db = defaultDatabase): string {
   const host = resolve(project);
   if (!lstatSync(host, { throwIfNoEntry: false })) {
     throw new OperationError("Project directory does not exist.", "Choose an existing --project directory.");
   }
   const base = realpathSync(host);
-  const docs = join(base, "docs");
-  if (lstatSync(docs, { throwIfNoEntry: false })?.isSymbolicLink()) {
-    throw new OperationError("Knowledge checkout parent must not be a symlink.", "Choose a real docs directory.");
+  if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/u.test(db)) {
+    throw new OperationError("Invalid database name.", "Use a lowercase name such as team-notes.");
   }
-  const root = join(docs, "knowledge");
+  let parent = base;
+  for (const name of ["wiki", db]) {
+    parent = join(parent, name);
+    const stat = lstatSync(parent, { throwIfNoEntry: false });
+    if (stat && !stat.isDirectory()) {
+      throw new OperationError("Knowledge checkout parent must be a real directory.", "Choose another host or database name.");
+    }
+  }
+  const root = join(parent, "knowledge");
   if (lstatSync(root, { throwIfNoEntry: false })?.isSymbolicLink() ||
       (lstatSync(root, { throwIfNoEntry: false }) && realpathSync(root) !== root)) {
-    throw new OperationError("Knowledge checkout must not be a symlink.", "Replace docs/knowledge with a real directory.");
+    throw new OperationError("Knowledge checkout must not be a symlink.", "Choose a real knowledge directory.");
   }
   return root;
 }
@@ -56,8 +63,8 @@ function verifyGitRoot(root: string) {
   }
 }
 
-function checkout(project: string): string {
-  const root = checkoutPath(project);
+function checkout(project: string, db?: string): string {
+  const root = checkoutPath(project, db);
   const dotGit = join(root, ".git");
   if (!lstatSync(dotGit, { throwIfNoEntry: false })?.isDirectory()) {
     throw new OperationError("Knowledge checkout is not initialized.", "Run init with --project <project-root> first.");
@@ -166,12 +173,12 @@ function sync(root: string, action: Action, saved: boolean): Result {
   return push();
 }
 
-export function runOperation(action: GitAction, project: string, message?: string): Result {
+export function runOperation(action: GitAction, project: string, message?: string, db?: string): Result {
   try {
     if (action === "backup" && !message) {
       throw new OperationError("Backup requires --message.", "Run backup --message '<summary>'.");
     }
-    const root = checkout(project);
+    const root = checkout(project, db);
     const syncPolicy = policy(root);
     if (action === "status") {
       const dirty = !!checkedGit(root, ["status", "--porcelain"], "Git status failed.", "Run status after fixing Git.");
@@ -251,6 +258,7 @@ function restoreStarter(root: string, journal: string, files: unknown) {
 }
 
 export interface InitOptions {
+  db?: string;
   project: string;
   remote?: string;
   branch?: string;
@@ -260,7 +268,7 @@ export interface InitOptions {
 }
 
 export function initialize({ project, remote = "", branch: name = "main", syncPolicy = "local",
-  adopt, starter }: InitOptions): Result {
+  adopt, starter, db }: InitOptions): Result {
   const action = "init";
   const retry = "Correct the checkout and rerun init.";
   try {
@@ -273,7 +281,7 @@ export function initialize({ project, remote = "", branch: name = "main", syncPo
       throw new OperationError("Invalid branch name; no checkout was created.", "Use a valid Git branch name.");
     }
     if (adopt && starter) throw new OperationError("--okf-starter cannot be combined with --adopt-existing.", retry);
-    const root = checkoutPath(project);
+    const root = checkoutPath(project, db);
     const gitDir = join(root, ".git");
     const initialized = lstatSync(gitDir, { throwIfNoEntry: false });
     if (initialized && !initialized.isDirectory()) throw new OperationError("Unsafe Git directory.", retry);

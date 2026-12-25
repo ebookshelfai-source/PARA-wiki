@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 import { benchmark } from "./benchmark.js";
-import { bundleRoot, isHostProject } from "./bundle.js";
+import { bundleRoot, defaultBundlePath, isHostProject } from "./bundle.js";
 import { readCompatibility } from "./compatibility.js";
 import { remoteVisibility } from "./git.js";
 import { runGraph } from "./graph.js";
@@ -36,12 +36,12 @@ const usage =
   "  wiki inspect [--project <OKF bundle>] [--strict]\n" +
   "  wiki place [--project <OKF bundle>] [--wizard|--title <title>]\n" +
   "  wiki upgrade [--project <OKF bundle>] [--apply [--yes]]\n" +
-  "  wiki init [--project <host project>] [--remote <URL>|--wizard] [--okf-starter|--adopt-existing]\n" +
-  "  wiki status|sync [--project <host project>]\n" +
-  "  wiki backup [--project <host project>] --message <summary>";
+  "  wiki init [--project <host project>] [--db <name>] [--remote <URL>|--wizard] [--okf-starter|--adopt-existing]\n" +
+  "  wiki status|sync [--project <host project>] [--db <name>]\n" +
+  "  wiki backup [--project <host project>] [--db <name>] --message <summary>";
 
 const action = process.argv[2] ?? "unknown";
-const defaultBundle = process.env.KNOWLEDGE_ROOT?.trim() || "docs/knowledge";
+const defaultBundle = process.env.KNOWLEDGE_ROOT?.trim() || defaultBundlePath;
 
 try {
   if (process.argv.length === 2 || process.argv.includes("--help")) {
@@ -185,10 +185,10 @@ try {
     process.exitCode = result.code;
   } else if (action === "init") {
     const { values } = parseArgs({ args: process.argv.slice(3), options: {
-      project: { type: "string" }, remote: { type: "string" }, branch: { type: "string" }, wizard: { type: "boolean" },
+      project: { type: "string" }, db: { type: "string" }, remote: { type: "string" }, branch: { type: "string" }, wizard: { type: "boolean" },
       "sync-policy": { type: "string" }, "adopt-existing": { type: "boolean" }, "okf-starter": { type: "boolean" },
     } });
-    const options = { project: values.project ?? process.cwd(), remote: values.remote, branch: values.branch,
+    const options = { project: values.project ?? process.cwd(), db: values.db, remote: values.remote, branch: values.branch,
       syncPolicy: values["sync-policy"], adopt: values["adopt-existing"], starter: values["okf-starter"] };
     const result = initialize(values.wizard ? await withPrompts(async ask => {
       const remote = await ask("Credential-free Git remote URL");
@@ -203,11 +203,11 @@ try {
     process.exitCode = result.code;
   } else if (action === "status" || action === "backup" || action === "sync") {
     const args = process.argv.slice(3);
-    const projectOption = { project: { type: "string" } } as const;
+    const projectOption = { project: { type: "string" }, db: { type: "string" } } as const;
     const { values } = action === "backup"
       ? parseArgs({ args, options: { ...projectOption, message: { type: "string" } } })
       : parseArgs({ args, options: projectOption });
-    const result = runOperation(action, values.project ?? process.cwd(), "message" in values && typeof values.message === "string" ? values.message : undefined);
+    const result = runOperation(action, values.project ?? process.cwd(), "message" in values && typeof values.message === "string" ? values.message : undefined, values.db);
     console.log(JSON.stringify(result));
     process.exitCode = result.code;
   } else if (action === "graph") {
