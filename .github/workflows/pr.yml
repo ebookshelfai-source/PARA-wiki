@@ -1,0 +1,46 @@
+name: PR CI
+
+on:
+  pull_request:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: PR tests
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: packages/wiki/package-lock.json
+
+      - name: Install package dependencies
+        working-directory: packages/wiki
+        run: npm ci
+
+      - name: Setup Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+
+      - name: Install MarkItDown for integration tests
+        run: |
+          python -m venv "$RUNNER_TEMP/wiki-markitdown"
+          "$RUNNER_TEMP/wiki-markitdown/bin/python" -m pip install \
+            'markitdown[pdf] @ git+https://github.com/microsoft/markitdown.git@06dd724d5ea980f03a25de87a02f5d25c68addd3#subdirectory=packages/markitdown'
+
+      - name: Run full test suite
+        env:
+          WIKI_TEST_MARKITDOWN_PYTHON: ${{ runner.temp }}/wiki-markitdown/bin/python
+        run: npm test
