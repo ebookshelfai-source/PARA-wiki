@@ -311,6 +311,8 @@ to classify; it never moves them without a recorded disposition.
 2. **Networked Links & MOC (Map of Content)**: Avoid deeply nested folder taxonomy. Instead, connect cross-folder assets (prompts, workflows, reports) via dedicated Project Hubs (`project/<project-name>/index.md`) and explicit Markdown links.
 3. **Tag-first Dynamic Classification**: Avoid frequent file renames/moves across folders. Use multi-dimensional slash tags (`project/*`, `type/*`, `status/*`, `topic/*`) in the frontmatter to classify and evolve document lifecycle.
 
+For a new project or area, use the [project template](references/project-template.md) or [area template](references/area-template.md). Keep the directory index as navigation and put goals, operating procedures, and progress in the linked overview. Use an approved [host rule](references/curation-rules-template.md) when the user has chosen a different convention.
+
 Before writing a new document:
 
 1. **Read the root and nearest existing `index.md` files first.** Treat the nearest index's scope and placement notes as the local contract.
